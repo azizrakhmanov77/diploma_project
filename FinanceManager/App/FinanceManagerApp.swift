@@ -14,7 +14,11 @@ struct FinanceManagerApp: App {
         } catch {
             fatalError("Не удалось открыть хранилище: \(error)")
         }
-        appContainer = AppContainer(modelContext: container.mainContext)
+        let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        appContainer = AppContainer(
+            modelContext: container.mainContext,
+            lock: isUITesting ? LockService(store: InMemorySecretStore()) : nil
+        )
     }
 
     var body: some Scene {

@@ -8,8 +8,26 @@ enum AppTab: Hashable {
 struct RootView: View {
     let container: AppContainer
     @State private var selectedTab: AppTab = .home
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        tabs
+            .overlay {
+                if container.lock.isLocked {
+                    LockView(lock: container.lock).transition(.opacity)
+                } else if scenePhase != .active && container.lock.isPasscodeSet {
+                    // В переключателе приложений суммы не видны.
+                    Theme.background.overlay(Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(Theme.brand))
+                        .ignoresSafeArea()
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: container.lock.isLocked)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { container.lock.lock() }
+            }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selectedTab) {
             NavigationStack { HomeView(container: container, selectedTab: $selectedTab) }
                 .tabItem { Label("Главная", systemImage: "house") }

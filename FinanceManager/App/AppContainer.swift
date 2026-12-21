@@ -11,11 +11,13 @@ final class AppContainer {
     let analytics: AnalyticsService
     let budget: BudgetService
     let transactions: TransactionService
+    let lock: LockService
     /// Меняется после каждой записи операции: экраны по нему понимают, что пора пересчитать данные.
     private(set) var revision = 0
 
-    init(modelContext: ModelContext, notifier: LimitNotifying = LocalLimitNotifier()) {
+    init(modelContext: ModelContext, notifier: LimitNotifying = LocalLimitNotifier(), lock: LockService? = nil) {
         self.modelContext = modelContext
+        self.lock = lock ?? LockService()
         let analytics = AnalyticsService(context: modelContext)
         let budget = BudgetService(context: modelContext, notifier: notifier)
         self.analytics = analytics
