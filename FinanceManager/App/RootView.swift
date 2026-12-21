@@ -15,7 +15,7 @@ struct RootView: View {
                 .tabItem { Label("Главная", systemImage: "house") }
                 .tag(AppTab.home)
 
-            NavigationStack { PlaceholderView(title: "Операции") }
+            NavigationStack { OperationsView(container: container) }
                 .tabItem { Label("Операции", systemImage: "list.bullet") }
                 .tag(AppTab.operations)
 
