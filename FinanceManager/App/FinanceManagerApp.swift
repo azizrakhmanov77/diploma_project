@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct FinanceManagerApp: App {
     private let container: ModelContainer
+    private let appContainer: AppContainer
 
     init() {
         do {
@@ -13,11 +14,12 @@ struct FinanceManagerApp: App {
         } catch {
             fatalError("Не удалось открыть хранилище: \(error)")
         }
+        appContainer = AppContainer(modelContext: container.mainContext)
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(container: AppContainer(modelContext: container.mainContext))
+            RootView(container: appContainer)
         }
         .modelContainer(container)
     }
@@ -25,7 +27,7 @@ struct FinanceManagerApp: App {
 
 /// Нижняя панель вкладок по карте экранов (рис. 2.2). Остальные вкладки появятся в следующих коммитах.
 struct RootView: View {
-    @State var container: AppContainer
+    let container: AppContainer
 
     var body: some View {
         TabView {
