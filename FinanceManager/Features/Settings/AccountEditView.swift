@@ -46,6 +46,8 @@ struct AccountEditView: View {
                 }
                 if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(account == nil ? "Новый счет" : "Счет")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

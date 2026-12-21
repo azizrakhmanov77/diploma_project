@@ -37,6 +37,8 @@ struct LimitsEditView: View {
                 }
                 if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(month.start.monthYear)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

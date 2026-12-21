@@ -19,6 +19,11 @@ struct FinanceManagerApp: App {
             modelContext: container.mainContext,
             lock: isUITesting ? LockService(store: InMemorySecretStore()) : nil
         )
+        // Запуск с аргументом -demoData (Edit Scheme → Arguments) сразу заполняет пустую базу демо-данными.
+        if ProcessInfo.processInfo.arguments.contains("-demoData"),
+           (try? container.mainContext.fetchCount(FetchDescriptor<Account>())) == 0 {
+            try? DemoDataSeeder.seed(container: appContainer)
+        }
     }
 
     var body: some Scene {

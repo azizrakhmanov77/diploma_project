@@ -56,8 +56,7 @@ struct BudgetView: View {
             (Text(Money.number(report?.expense ?? 0)).font(.system(size: 30, weight: .bold))
              + Text(" из \(Money.format(report?.totalLimit ?? 0))").font(.system(size: 15)))
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-            ProgressBar(value: progress, color: .white)
-                .opacity(0.95)
+            ProgressBar(value: progress, color: .white, track: .white.opacity(0.25))
             HStack {
                 Text("Исполнено \(Percent.format(report?.totalExecution))")
                 Spacer()

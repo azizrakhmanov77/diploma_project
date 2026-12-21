@@ -35,6 +35,8 @@ struct CategoriesView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
         .navigationTitle(kind == .expense ? "Категории расходов" : "Категории доходов")
         .toolbar {
             Button("Добавить", systemImage: "plus") { isAdding = true }
@@ -78,14 +80,20 @@ struct CategoryEditView: View {
                     }
                 }
                 Section("Значок") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 10) {
-                        ForEach(icons, id: \.self) { symbol in
-                            CategoryIcon(symbol: symbol, colorHex: color, size: 36)
-                                .overlay(RoundedRectangle(cornerRadius: Theme.iconRadius)
-                                    .stroke(symbol == icon ? Color(hex: color) : .clear, lineWidth: 2))
-                                .onTapGesture { icon = symbol }
+                    VStack(spacing: 10) {
+                        ForEach([Array(icons.prefix(7)), Array(icons.dropFirst(7))], id: \.self) { row in
+                            HStack(spacing: 8) {
+                                ForEach(row, id: \.self) { symbol in
+                                    CategoryIcon(symbol: symbol, colorHex: color, size: 36)
+                                        .overlay(RoundedRectangle(cornerRadius: Theme.iconRadius)
+                                            .stroke(symbol == icon ? Color(hex: color) : .clear, lineWidth: 2))
+                                        .frame(maxWidth: .infinity)
+                                        .onTapGesture { icon = symbol }
+                                }
+                            }
                         }
                     }
+                    .padding(.vertical, 4)
                     HStack {
                         ForEach(colors, id: \.self) { hex in
                             Circle().fill(Color(hex: hex)).frame(width: 26, height: 26)
@@ -96,6 +104,8 @@ struct CategoryEditView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(category == nil ? "Новая категория" : "Категория")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -9,6 +9,7 @@ struct DataSection: View {
     @State private var isImporting = false
     @State private var pendingRestore: Data?
     @State private var message: String?
+    @State private var confirmDemo = false
 
     var body: some View {
         Section {
@@ -17,6 +18,8 @@ struct DataSection: View {
             Button("Восстановить из копии") { isImporting = true }
                 .foregroundStyle(Theme.text)
             NavigationLink("Шаблоны и повторяющиеся операции") { TemplatesView(container: container) }
+            Button("Добавить демо-данные") { confirmDemo = true }
+                .foregroundStyle(Theme.brand)
         } header: {
             Text("Данные")
         } footer: {
@@ -28,6 +31,18 @@ struct DataSection: View {
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             pendingRestore = try? Data(contentsOf: url)
             if pendingRestore == nil { message = "Не удалось прочитать файл" }
+        }
+        .confirmationDialog("Добавить демо-данные?", isPresented: $confirmDemo, titleVisibility: .visible) {
+            Button("Добавить") {
+                do {
+                    try DemoDataSeeder.seed(container: container)
+                    message = "Добавлены 3 счета, операции за 2 месяца и лимиты"
+                } catch {
+                    message = error.localizedDescription
+                }
+            }
+        } message: {
+            Text("Появятся счета «Зарплатная карта», «Наличные», «Накопления», операции за прошлый и текущий месяц и лимиты. Ваши данные не удаляются.")
         }
         .confirmationDialog("Заменить все данные копией?", isPresented: Binding(
             get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }

@@ -98,6 +98,8 @@ struct AddOperationView: View {
                     Section { Text(error).foregroundStyle(.red) }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .safeAreaInset(edge: .bottom) {
                 Button { if viewModel.save() { dismiss() } } label: {
                     Text("Сохранить").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
@@ -125,30 +127,42 @@ struct AddOperationView: View {
         }
     }
 
+    /// Сетка 4×N обычными строками: LazyVGrid внутри строки Form неверно считает высоту.
     private var categoryGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
-            ForEach(viewModel.visibleCategories) { category in
-                let selected = viewModel.categoryID == category.id
-                Button { viewModel.categoryID = category.id } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: category.icon)
-                            .font(.title3)
-                            .foregroundStyle(selected ? .white : Color(hex: category.colorHex))
-                            .frame(width: 48, height: 48)
-                            .background(selected ? Color(hex: category.colorHex) : Color(hex: category.colorHex).opacity(0.12),
-                                        in: Circle())
-                        Text(category.name)
-                            .font(.caption2)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.primary)
-                    }
+        let items = viewModel.visibleCategories
+        let rows = stride(from: 0, to: items.count, by: 4).map { Array(items[$0..<min($0 + 4, items.count)]) }
+        return VStack(spacing: 14) {
+            ForEach(rows, id: \.first?.id) { row in
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(row) { categoryButton($0) }
+                    ForEach(0..<(4 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(category.name)
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+    }
+
+    private func categoryButton(_ category: Category) -> some View {
+        let selected = viewModel.categoryID == category.id
+        let color = Color(hex: category.colorHex)
+        return Button { viewModel.categoryID = category.id } label: {
+            VStack(spacing: 6) {
+                Image(systemName: category.icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(selected ? .white : color)
+                    .frame(width: 52, height: 52)
+                    .background(selected ? color : color.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+                Text(category.name)
+                    .font(.system(size: 11))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(selected ? Theme.text : Theme.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(category.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

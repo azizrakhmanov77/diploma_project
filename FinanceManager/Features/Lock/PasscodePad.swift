@@ -30,6 +30,7 @@ struct PasscodePad: View {
                 }
             }
         }
+        .tint(Theme.brand)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.4 : 1)
     }
@@ -53,6 +54,7 @@ struct PasscodePad: View {
             Button { if digits.count < 4 { digits.append(key) } } label: {
                 Text(key)
                     .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(Theme.text)
                     .frame(width: 76, height: 76)
                     .background(Theme.card, in: Circle())
             }

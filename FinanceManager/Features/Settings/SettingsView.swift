@@ -76,6 +76,8 @@ struct SettingsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
         .navigationTitle("Настройки")
         .sheet(item: $editingAccount) { AccountEditView(container: container, account: $0) }
         .sheet(isPresented: $isAddingAccount) { AccountEditView(container: container) }

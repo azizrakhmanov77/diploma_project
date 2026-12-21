@@ -32,6 +32,7 @@ struct HomeView: View {
             .padding(.bottom, 96)
         }
         .background(Theme.background)
+        .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottomTrailing) {
             if viewModel.hasAccounts { addButton }
         }
@@ -202,11 +203,12 @@ struct HomeView: View {
 struct ProgressBar: View {
     let value: Double
     var color: Color = Theme.brand
+    var track: Color = Theme.track
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.track)
+                Capsule().fill(track)
                 Capsule().fill(color).frame(width: proxy.size.width * min(max(value, 0), 1))
             }
         }

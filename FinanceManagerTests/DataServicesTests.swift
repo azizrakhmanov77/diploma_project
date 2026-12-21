@@ -70,3 +70,22 @@ struct DataServicesTests {
         }
     }
 }
+
+@MainActor
+struct DemoDataTests {
+    @Test func demoMonthMatchesTable27() throws {
+        let container = try DataStore.makeContainer(inMemory: true)
+        let app = AppContainer(modelContext: container.mainContext, notifier: SpyNotifier(),
+                               lock: LockService(store: InMemorySecretStore()))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 18)))
+        try DemoDataSeeder.seed(container: app, now: now, calendar: calendar)
+
+        let report = try app.analytics.report(for: MonthInterval(containing: now, calendar: calendar))
+        #expect(report.income == 10_500_000)
+        #expect(report.expense == 8_200_000)
+        #expect(report.totalLimit == 8_850_000)
+        #expect(report.savingsRate == Decimal(string: "21.9"))
+    }
+}
