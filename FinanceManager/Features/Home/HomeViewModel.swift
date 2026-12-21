@@ -95,7 +95,7 @@ final class HomeViewModel {
             return "\(names[line.categoryID] ?? "Категория"): лимит исчерпан"
         }
         if let forecastTotal, report.totalLimit > 0, forecastTotal > report.totalLimit {
-            return "По прогнозу расходы месяца превысят лимиты: \(Money.format(forecastTotal))"
+            return "По прогнозу расходы месяца превысят лимиты: \(Money.format(Money.whole(forecastTotal)))"
         }
         return nil
     }

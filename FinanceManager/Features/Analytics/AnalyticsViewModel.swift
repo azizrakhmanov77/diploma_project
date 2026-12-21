@@ -45,7 +45,7 @@ final class AnalyticsViewModel {
     }
 
     var isCurrentMonth: Bool { month.contains(now()) }
-    var previousMonthName: String { month.previous().start.formatted(.dateTime.month(.wide)) }
+    var previousMonthName: String { month.previous().start.formatted(.dateTime.month(.wide).locale(appLocale)) }
 
     func showPreviousMonth() { month = month.previous(); load() }
     func showNextMonth() {

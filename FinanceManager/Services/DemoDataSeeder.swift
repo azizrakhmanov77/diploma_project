@@ -52,7 +52,8 @@ enum DemoDataSeeder {
         let byName = Dictionary(categories.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
 
         let card = Account(name: "Зарплатная карта", kind: .card, initialBalance: 2_000_000)
-        let cash = Account(name: "Наличные", kind: .cash, initialBalance: 1_500_000)
+        // Остаток наличных с запасом: за два месяца с них уходит около 3,2 млн, иначе баланс уходил в минус.
+        let cash = Account(name: "Наличные", kind: .cash, initialBalance: 4_000_000)
         let savings = Account(name: "Накопления", kind: .savings, initialBalance: 3_000_000)
         [card, cash, savings].forEach { context.insert($0) }
         let accounts = [card, cash]

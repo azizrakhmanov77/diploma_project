@@ -97,7 +97,7 @@ struct HomeView: View {
 
     private var summaryCard: some View {
         let report = viewModel.report
-        let monthName = viewModel.month.start.formatted(.dateTime.month(.wide)).capitalized
+        let monthName = viewModel.month.start.formatted(.dateTime.month(.wide).locale(appLocale)).capitalizedFirst
         return VStack(alignment: .leading, spacing: 14) {
             Text("\(monthName): итоги месяца").font(.system(size: 16, weight: .semibold))
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {

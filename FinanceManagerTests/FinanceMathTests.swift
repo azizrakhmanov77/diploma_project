@@ -56,3 +56,21 @@ struct FinanceMathTests {
         #expect(split.savings == Decimal(string: "21.9"))
     }
 }
+
+struct FormattingTests {
+    @Test func russianGroupingRegardlessOfRegion() {
+        let text = Money.number(8_870_000)
+        #expect(!text.contains(","))
+        #expect(text.filter(\.isNumber) == "8870000")
+        #expect(Percent.format(Decimal(string: "21.9")).hasPrefix("21,9"))
+    }
+
+    @Test func wholeRoundsForecast() {
+        #expect(Money.whole(Decimal(string: "11300909.09")!) == 11_300_909)
+        #expect(Money.whole(Decimal(string: "0.5")!) == 1)
+    }
+
+    @Test func capitalizeOnlyFirstLetter() {
+        #expect("воскресенье, 20 декабря".capitalizedFirst == "Воскресенье, 20 декабря")
+    }
+}

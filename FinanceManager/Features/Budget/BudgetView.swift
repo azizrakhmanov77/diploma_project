@@ -66,7 +66,7 @@ struct BudgetView: View {
             }
             .font(.system(size: 14)).foregroundStyle(Theme.brandSoft)
             if let forecast = viewModel.forecast {
-                Text("Прогноз на месяц: \(Money.format(forecast))")
+                Text("Прогноз на месяц: \(Money.format(Money.whole(forecast)))")
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
             }
         }

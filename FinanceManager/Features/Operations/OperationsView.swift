@@ -141,6 +141,6 @@ struct OperationsView: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(day) { return "Сегодня, \(day.dayMonth)" }
         if calendar.isDateInYesterday(day) { return "Вчера, \(day.dayMonth)" }
-        return day.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized
+        return day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(appLocale)).capitalizedFirst
     }
 }
