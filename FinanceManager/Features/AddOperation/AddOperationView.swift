@@ -145,6 +145,7 @@ struct AddOperationView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(category.name)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

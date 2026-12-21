@@ -1,6 +1,7 @@
 included:
   - FinanceManager
   - FinanceManagerTests
+  - FinanceManagerUITests
 excluded:
   - DerivedData
 opt_in_rules:

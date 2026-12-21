@@ -49,15 +49,29 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
 
+  FinanceManagerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: FinanceManagerUITests
+    dependencies:
+      - target: FinanceManager
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FinanceManager
+
 schemes:
   FinanceManager:
     build:
       targets:
         FinanceManager: all
         FinanceManagerTests: [test]
+        FinanceManagerUITests: [test]
     test:
       targets:
         - FinanceManagerTests
+        - FinanceManagerUITests
       gatherCoverageData: true
       coverageTargets:
         - FinanceManager
