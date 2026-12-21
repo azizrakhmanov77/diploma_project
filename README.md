@@ -4,9 +4,13 @@
 
 ## Скриншоты
 
-| Главная | Операции | Аналитика | Бюджет | Настройки |
-|---|---|---|---|---|
-| <img src="docs/screenshots/01_home.jpg" width="180" alt="Главная"> | <img src="docs/screenshots/02_operations.jpg" width="180" alt="Операции"> | <img src="docs/screenshots/03_analytics.jpg" width="180" alt="Аналитика"> | <img src="docs/screenshots/04_budget.jpg" width="180" alt="Бюджет"> | <img src="docs/screenshots/05_settings.jpg" width="180" alt="Настройки"> |
+| Главная | Операции | Новая операция |
+|---|---|---|
+| <img src="docs/screenshots/01_home.jpg" width="220" alt="Главная"> | <img src="docs/screenshots/02_operations.jpg" width="220" alt="Операции"> | <img src="docs/screenshots/06_add_operation.jpg" width="220" alt="Новая операция"> |
+
+| Аналитика | Бюджет | Настройки |
+|---|---|---|
+| <img src="docs/screenshots/03_analytics.jpg" width="220" alt="Аналитика"> | <img src="docs/screenshots/04_budget.jpg" width="220" alt="Бюджет"> | <img src="docs/screenshots/05_settings.jpg" width="220" alt="Настройки"> |
 
 Экраны на демо-данных: суммы взяты из контрольного примера ВКР (табл. 2.7). Обновить снимки можно тестом `ScreenshotTests`:
 
@@ -57,4 +61,4 @@ xcodebuild test -scheme FinanceManager -destination 'platform=iOS Simulator,name
 - [x] Блокировка: Face ID и код-пароль (PBKDF2 + Keychain)
 - [x] Уведомления о лимитах, экспорт CSV, резервная копия, шаблоны и повторы
 - [x] UI-тест основного сценария и замер времени запуска
-- [ ] Скриншоты и замеры для главы 3 ВКР
+- [x] Скриншоты и замеры для главы 3 ВКР: 42 модульных теста и 3 UI-теста проходят, покрытие 31,4 %, запуск 1,45 с
