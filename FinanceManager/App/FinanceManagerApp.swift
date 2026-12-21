@@ -27,9 +27,10 @@ struct FinanceManagerApp: App {
     /// или кнопкой «Добавить демо-данные» в настройках. Флаг не дает добавить их повторно после очистки.
     private static func seedDemoDataIfNeeded(container: ModelContainer, app: AppContainer) {
         let arguments = ProcessInfo.processInfo.arguments
-        guard !arguments.contains("-uiTesting") else { return }
+        // UI-тесты получают демо-данные только по явному -demoData (тест скриншотов).
+        guard !arguments.contains("-uiTesting") || arguments.contains("-demoData") else { return }
         #if DEBUG
-        let automatic = !UserDefaults.standard.bool(forKey: "demoDataSeeded")
+        let automatic = !UserDefaults.standard.bool(forKey: "demoDataSeeded") && !arguments.contains("-uiTesting")
         #else
         let automatic = false
         #endif

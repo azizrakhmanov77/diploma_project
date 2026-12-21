@@ -2,6 +2,28 @@
 
 Учебный проект к выпускной квалификационной работе «Разработка мобильного приложения „Персональный финансовый менеджер“ для аналитики расходов и доходов физического лица» (Финансовый университет, 09.03.03, группа ДПИ22-2, А. А. Рахманов).
 
+## Скриншоты
+
+| Главная | Последние операции | Новая операция |
+|---|---|---|
+| ![Главная](docs/screenshots/01_home.png) | ![Последние операции](docs/screenshots/02_home_recent.png) | ![Новая операция](docs/screenshots/03_add_operation.png) |
+
+| Операции | Аналитика | Динамика за полгода |
+|---|---|---|
+| ![Операции](docs/screenshots/04_operations.png) | ![Аналитика](docs/screenshots/05_analytics.png) | ![Динамика](docs/screenshots/06_analytics_history.png) |
+
+| Бюджет | Правило 50/30/20 | Настройки |
+|---|---|---|
+| ![Бюджет](docs/screenshots/07_budget.png) | ![50/30/20](docs/screenshots/08_budget_rule.png) | ![Настройки](docs/screenshots/09_settings.png) |
+
+Скриншоты сняты тестом `ScreenshotTests` на демо-данных (суммы из контрольного примера ВКР). Обновить:
+
+```bash
+xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100
+xcodebuild test -scheme FinanceManager -destination 'platform=iOS Simulator,name=iPhone 16' \
+  -only-testing:FinanceManagerUITests/ScreenshotTests
+```
+
 ## Стек
 
 - Swift 5.10, SwiftUI, iOS 17+
