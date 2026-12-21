@@ -23,7 +23,7 @@ struct RootView: View {
                 .tabItem { Label("Аналитика", systemImage: "chart.pie") }
                 .tag(AppTab.analytics)
 
-            NavigationStack { PlaceholderView(title: "Бюджет") }
+            NavigationStack { BudgetView(container: container) }
                 .tabItem { Label("Бюджет", systemImage: "target") }
                 .tag(AppTab.budget)
 
