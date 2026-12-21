@@ -4,23 +4,14 @@
 
 ## Скриншоты
 
-| Главная | Последние операции | Новая операция |
-|---|---|---|
-| ![Главная](docs/screenshots/01_home.png) | ![Последние операции](docs/screenshots/02_home_recent.png) | ![Новая операция](docs/screenshots/03_add_operation.png) |
+| Главная | Операции | Аналитика | Бюджет | Настройки |
+|---|---|---|---|---|
+| <img src="docs/screenshots/01_home.jpg" width="180" alt="Главная"> | <img src="docs/screenshots/02_operations.jpg" width="180" alt="Операции"> | <img src="docs/screenshots/03_analytics.jpg" width="180" alt="Аналитика"> | <img src="docs/screenshots/04_budget.jpg" width="180" alt="Бюджет"> | <img src="docs/screenshots/05_settings.jpg" width="180" alt="Настройки"> |
 
-| Операции | Аналитика | Динамика за полгода |
-|---|---|---|
-| ![Операции](docs/screenshots/04_operations.png) | ![Аналитика](docs/screenshots/05_analytics.png) | ![Динамика](docs/screenshots/06_analytics_history.png) |
-
-| Бюджет | Правило 50/30/20 | Настройки |
-|---|---|---|
-| ![Бюджет](docs/screenshots/07_budget.png) | ![50/30/20](docs/screenshots/08_budget_rule.png) | ![Настройки](docs/screenshots/09_settings.png) |
-
-Скриншоты сняты тестом `ScreenshotTests` на демо-данных (суммы из контрольного примера ВКР). Обновить:
+Экраны на демо-данных: суммы взяты из контрольного примера ВКР (табл. 2.7). Обновить снимки можно тестом `ScreenshotTests`:
 
 ```bash
-xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100
-xcodebuild test -scheme FinanceManager -destination 'platform=iOS Simulator,name=iPhone 16' \
+xcodebuild test -scheme FinanceManager -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   -only-testing:FinanceManagerUITests/ScreenshotTests
 ```
 

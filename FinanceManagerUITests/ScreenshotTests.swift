@@ -16,32 +16,24 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Обзор"].waitForExistence(timeout: 5))
         save("01_home")
 
-        app.swipeUp()
-        save("02_home_recent")
-        app.swipeDown()
-
-        app.buttons["Добавить операцию"].tap()
-        XCTAssertTrue(app.navigationBars["Новая операция"].waitForExistence(timeout: 3))
-        app.buttons["Продукты"].tap()
-        save("03_add_operation")
-        app.buttons["Отмена"].tap()
-
         tab("Операции")
-        save("04_operations")
+        save("02_operations")
 
         tab("Аналитика")
         sleep(1)
-        save("05_analytics")
-        app.swipeUp()
-        save("06_analytics_history")
+        save("03_analytics")
 
         tab("Бюджет")
-        save("07_budget")
-        app.swipeUp()
-        save("08_budget_rule")
+        save("04_budget")
 
         tab("Настройки")
-        save("09_settings")
+        save("05_settings")
+
+        tab("Главная")
+        app.buttons["Добавить операцию"].tap()
+        XCTAssertTrue(app.navigationBars["Новая операция"].waitForExistence(timeout: 3))
+        app.buttons["Продукты"].tap()
+        save("06_add_operation")
     }
 
     private func tab(_ title: String) {
@@ -61,6 +53,7 @@ final class ScreenshotTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("docs/screenshots", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
+        // JPEG шириной как на экране: README грузится быстрее, чем с PNG по 500 КБ.
+        try? shot.image.jpegData(compressionQuality: 0.8)?.write(to: dir.appendingPathComponent("\(name).jpg"))
     }
 }
