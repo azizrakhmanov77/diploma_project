@@ -1,0 +1,21 @@
+included:
+  - FinanceManager
+  - FinanceManagerTests
+excluded:
+  - DerivedData
+opt_in_rules:
+  - empty_count
+  - closure_spacing
+  - force_unwrapping
+  - sorted_first_last
+  - first_where
+  - contains_over_first_not_nil
+line_length:
+  warning: 140
+  error: 200
+identifier_name:
+  excluded: [id, r, d, s, n]
+type_body_length:
+  warning: 300
+file_length:
+  warning: 500
