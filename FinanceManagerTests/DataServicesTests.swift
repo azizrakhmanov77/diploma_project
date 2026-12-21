@@ -1,0 +1,72 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import FinanceManager
+
+@MainActor
+struct DataServicesTests {
+    let container: ModelContainer
+    let context: ModelContext
+    let app: AppContainer
+    let card: Account
+    let food: Category
+
+    init() throws {
+        container = try DataStore.makeContainer(inMemory: true)
+        context = container.mainContext
+        try DefaultDataSeeder.seedIfNeeded(context)
+        app = AppContainer(modelContext: context, notifier: SpyNotifier(), lock: LockService(store: InMemorySecretStore()))
+        card = Account(name: "Карта; основная", kind: .card, initialBalance: 1_000)
+        context.insert(card)
+        food = try #require(try context.fetch(FetchDescriptor<Category>()).first(where: { $0.name == "Продукты" }))
+        try context.save()
+    }
+
+    @Test func csvEscapesSeparatorsAndUsesComma() throws {
+        try app.transactions.add(TransactionDraft(amount: Decimal(string: "1000.5")!, kind: .expense, date: .now,
+                                                  note: "сказал \"привет\"", accountID: card.id, categoryID: food.id, targetAccountID: nil))
+        let csv = try app.export.csv()
+        let row = try #require(csv.components(separatedBy: "\r\n").last)
+        #expect(row.contains(";1000,5;"))
+        #expect(row.contains("\"Карта; основная\""))
+        #expect(row.contains("\"сказал \"\"привет\"\"\""))
+    }
+
+    @Test func backupRoundTrip() throws {
+        try app.transactions.add(TransactionDraft(amount: 250, kind: .expense, date: .now, note: "",
+                                                  accountID: card.id, categoryID: food.id, targetAccountID: nil))
+        try app.budget.setLimit(1_000, for: food, month: MonthInterval(containing: .now))
+        let data = try ExportService.encoder().encode(app.export.makeBackup())
+
+        try app.export.restore(from: data)
+
+        let accounts = try context.fetch(FetchDescriptor<Account>())
+        #expect(accounts.count == 1)
+        #expect(app.transactions.balance(of: try #require(accounts.first)) == 750)
+        #expect(try context.fetchCount(FetchDescriptor<Category>()) == 14)
+        #expect(try app.analytics.limits(for: MonthInterval(containing: .now)).values.first == 1_000)
+    }
+
+    @Test func monthlyTemplateCatchesUpMissedMonths() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 5)))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20)))
+        let draft = TransactionDraft(amount: 99_000, kind: .expense, date: start, note: "Подписка",
+                                     accountID: card.id, categoryID: food.id, targetAccountID: nil)
+        try app.templates.save(title: "Подписка", draft: draft, recurrence: .monthly)
+
+        // следующие даты: 5 октября и 5 ноября; 5 декабря еще не наступило
+        #expect(app.templates.processDue(now: now) == 2)
+        #expect(app.templates.processDue(now: now) == 0)
+    }
+
+    @Test func transferBetweenCurrenciesIsRejected() throws {
+        let usd = Account(name: "USD", kind: .card, currencyCode: "USD")
+        context.insert(usd)
+        try context.save()
+        #expect(throws: TransactionValidationError.currencyMismatch) {
+            try app.transactions.add(TransactionDraft(amount: 10, kind: .transfer, date: .now, note: "",
+                                                      accountID: card.id, categoryID: nil, targetAccountID: usd.id))
+        }
+    }
+}

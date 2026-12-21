@@ -8,6 +8,7 @@ enum TransactionValidationError: Error, Equatable, LocalizedError {
     case sameAccountTransfer
     case missingTargetAccount
     case categoryKindMismatch
+    case currencyMismatch
 
     var errorDescription: String? {
         switch self {
@@ -16,6 +17,7 @@ enum TransactionValidationError: Error, Equatable, LocalizedError {
         case .sameAccountTransfer: "Счета списания и зачисления должны различаться"
         case .missingTargetAccount: "Выберите счет зачисления"
         case .categoryKindMismatch: "Категория не подходит к типу операции"
+        case .currencyMismatch: "Перевод возможен только между счетами в одной валюте"
         }
     }
 }
@@ -73,6 +75,7 @@ final class TransactionService: TransactionServicing {
     func add(_ draft: TransactionDraft) throws -> FinanceTransaction {
         let (account, category, target) = try resolve(draft)
         try draft.validate(category: category)
+        try checkCurrency(draft, account, target)
         let transaction = FinanceTransaction(
             amount: draft.amount, kind: draft.kind, date: draft.date,
             note: draft.note.isEmpty ? nil : draft.note,
@@ -88,6 +91,7 @@ final class TransactionService: TransactionServicing {
     func update(_ transaction: FinanceTransaction, with draft: TransactionDraft) throws {
         let (account, category, target) = try resolve(draft)
         try draft.validate(category: category)
+        try checkCurrency(draft, account, target)
         transaction.amount = draft.amount
         transaction.kind = draft.kind
         transaction.date = draft.date
@@ -116,6 +120,13 @@ final class TransactionService: TransactionServicing {
             }
         }
         return FinanceMath.balance(initial: account.initialBalance, inflows: inflows, outflows: outflows)
+    }
+
+    /// Курсов валют в приложении нет, поэтому перевод между счетами в разных валютах запрещен.
+    private func checkCurrency(_ draft: TransactionDraft, _ account: Account, _ target: Account?) throws {
+        if draft.kind == .transfer, let target, target.currencyCode != account.currencyCode {
+            throw TransactionValidationError.currencyMismatch
+        }
     }
 
     private func resolve(_ draft: TransactionDraft) throws -> (Account, Category?, Account?) {

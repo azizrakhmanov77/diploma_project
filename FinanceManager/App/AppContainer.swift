@@ -12,6 +12,8 @@ final class AppContainer {
     let budget: BudgetService
     let transactions: TransactionService
     let lock: LockService
+    let templates: TemplateService
+    let export: ExportService
     /// Меняется после каждой записи операции: экраны по нему понимают, что пора пересчитать данные.
     private(set) var revision = 0
 
@@ -23,7 +25,10 @@ final class AppContainer {
         self.analytics = analytics
         self.budget = budget
         // Обработчик ссылается на self, поэтому назначается после инициализации всех полей.
-        self.transactions = TransactionService(context: modelContext)
+        let transactions = TransactionService(context: modelContext)
+        self.transactions = transactions
+        self.templates = TemplateService(context: modelContext, transactions: transactions)
+        self.export = ExportService(context: modelContext)
         self.transactions.onChangeHandler = { [weak self] transaction in
             guard let self else { return }
             self.notifyChanged()

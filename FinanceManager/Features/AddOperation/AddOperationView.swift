@@ -13,6 +13,22 @@ struct AddOperationView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !viewModel.templates.isEmpty {
+                    Section("Шаблоны") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(viewModel.templates) { template in
+                                    Button(template.title) { viewModel.apply(template) }
+                                        .font(.system(size: 14, weight: .medium))
+                                        .padding(.vertical, 8).padding(.horizontal, 12)
+                                        .background(Theme.background, in: Capsule())
+                                        .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     Picker("Тип", selection: $viewModel.kind) {
                         ForEach([OperationKind.expense, .income, .transfer], id: \.self) { Text($0.title).tag($0) }
@@ -61,6 +77,20 @@ struct AddOperationView: View {
                 if viewModel.isEditing {
                     Section {
                         Button("Удалить операцию", role: .destructive) { confirmDelete = true }
+                    }
+                } else if viewModel.kind != .transfer {
+                    Section {
+                        Toggle("Сохранить как шаблон", isOn: $viewModel.saveAsTemplate).tint(Theme.brand)
+                        if viewModel.saveAsTemplate {
+                            TextField("Название шаблона, например «Зарплата»", text: $viewModel.templateTitle)
+                            Picker("Повторять", selection: $viewModel.recurrence) {
+                                ForEach(RecurrenceRule.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                        }
+                    } footer: {
+                        if viewModel.saveAsTemplate && viewModel.recurrence != .none {
+                            Text("Следующая операция будет создана автоматически при открытии приложения в день повтора.")
+                        }
                     }
                 }
 

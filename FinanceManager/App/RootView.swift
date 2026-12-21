@@ -24,6 +24,7 @@ struct RootView: View {
             .animation(.easeInOut(duration: 0.2), value: container.lock.isLocked)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { container.lock.lock() }
+                if phase == .active { container.templates.processDue() }
             }
     }
 

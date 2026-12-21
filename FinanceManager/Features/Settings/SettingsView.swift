@@ -60,6 +60,8 @@ struct SettingsView: View {
                 Text("Приложение блокируется при уходе в фон. После 5 неверных попыток ввод кода приостанавливается, задержка растет.")
             }
 
+            DataSection(container: container)
+
             Section("Общие") {
                 Picker("Основная валюта", selection: $currency) {
                     ForEach(CurrencySetting.all, id: \.self) { code in

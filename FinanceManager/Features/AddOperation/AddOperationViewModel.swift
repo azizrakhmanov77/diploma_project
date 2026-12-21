@@ -14,6 +14,11 @@ final class AddOperationViewModel {
     var categoryID: UUID?
     var targetAccountID: UUID?
 
+    var saveAsTemplate = false
+    var templateTitle = ""
+    var recurrence: RecurrenceRule = .none
+
+    private(set) var templates: [Template] = []
     private(set) var accounts: [Account] = []
     private(set) var categories: [Category] = []
     private(set) var errorText: String?
@@ -70,6 +75,16 @@ final class AddOperationViewModel {
         ))) ?? []
         categories = (try? context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         if accountID == nil { accountID = accounts.first?.id }
+        templates = isEditing ? [] : container.templates.all()
+    }
+
+    /// Заполняет форму из шаблона (дата остается текущей).
+    func apply(_ template: Template) {
+        kind = template.kind
+        amountText = Money.number(template.amount)
+        accountID = template.account?.id ?? accountID
+        categoryID = template.category?.id
+        note = template.title
     }
 
     func deleteEditing() -> Bool {
@@ -98,6 +113,11 @@ final class AddOperationViewModel {
                 try container.transactions.update(editing, with: draft)
             } else {
                 try container.transactions.add(draft)
+                if saveAsTemplate, kind != .transfer {
+                    let title = templateTitle.trimmingCharacters(in: .whitespaces)
+                    try container.templates.save(title: title.isEmpty ? (draft.note.isEmpty ? "Шаблон" : draft.note) : title,
+                                                 draft: draft, recurrence: recurrence)
+                }
             }
             errorText = nil
             return true
