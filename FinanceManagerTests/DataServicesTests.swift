@@ -9,7 +9,7 @@ struct DataServicesTests {
     let context: ModelContext
     let app: AppContainer
     let card: Account
-    let food: Category
+    let food: FinanceManager.Category
 
     init() throws {
         container = try DataStore.makeContainer(inMemory: true)
@@ -18,7 +18,7 @@ struct DataServicesTests {
         app = AppContainer(modelContext: context, notifier: SpyNotifier(), lock: LockService(store: InMemorySecretStore()))
         card = Account(name: "Карта; основная", kind: .card, initialBalance: 1_000)
         context.insert(card)
-        food = try #require(try context.fetch(FetchDescriptor<Category>()).first(where: { $0.name == "Продукты" }))
+        food = try #require(try context.fetch(FetchDescriptor<FinanceManager.Category>()).first(where: { $0.name == "Продукты" }))
         try context.save()
     }
 
@@ -43,7 +43,7 @@ struct DataServicesTests {
         let accounts = try context.fetch(FetchDescriptor<Account>())
         #expect(accounts.count == 1)
         #expect(app.transactions.balance(of: try #require(accounts.first)) == 750)
-        #expect(try context.fetchCount(FetchDescriptor<Category>()) == 14)
+        #expect(try context.fetchCount(FetchDescriptor<FinanceManager.Category>()) == 14)
         #expect(try app.analytics.limits(for: MonthInterval(containing: .now)).values.first == 1_000)
     }
 

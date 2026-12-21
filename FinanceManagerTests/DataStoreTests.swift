@@ -13,7 +13,7 @@ struct DataStoreTests {
         try DefaultDataSeeder.seedIfNeeded(context)
         try DefaultDataSeeder.seedIfNeeded(context)
 
-        let all = try context.fetch(FetchDescriptor<Category>())
+        let all = try context.fetch(FetchDescriptor<FinanceManager.Category>())
         #expect(all.count == 14)
         #expect(all.filter { $0.kind == .income }.count == 3)
         #expect(all.filter { $0.isFallback }.count == 1)

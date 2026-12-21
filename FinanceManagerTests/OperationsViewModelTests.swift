@@ -8,8 +8,8 @@ struct OperationsViewModelTests {
     let container: ModelContainer
     let card: Account
     let cash: Account
-    let food: Category
-    let salary: Category
+    let food: FinanceManager.Category
+    let salary: FinanceManager.Category
 
     init() throws {
         container = try DataStore.makeContainer(inMemory: true)
@@ -19,7 +19,7 @@ struct OperationsViewModelTests {
         cash = Account(name: "Наличные", kind: .cash)
         context.insert(card)
         context.insert(cash)
-        let categories = try context.fetch(FetchDescriptor<Category>())
+        let categories = try context.fetch(FetchDescriptor<FinanceManager.Category>())
         food = try #require(categories.first(where: { $0.name == "Продукты" }))
         salary = try #require(categories.first(where: { $0.name == "Заработная плата" }))
     }

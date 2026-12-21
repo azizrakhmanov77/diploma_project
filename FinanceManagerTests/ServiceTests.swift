@@ -18,8 +18,8 @@ struct ServiceTests {
     let context: ModelContext
     let card: Account
     let cash: Account
-    let food: Category
-    let salary: Category
+    let food: FinanceManager.Category
+    let salary: FinanceManager.Category
 
     init() throws {
         container = try DataStore.makeContainer(inMemory: true)
@@ -29,13 +29,13 @@ struct ServiceTests {
         cash = Account(name: "Наличные", kind: .cash)
         context.insert(card)
         context.insert(cash)
-        let categories = try context.fetch(FetchDescriptor<Category>())
+        let categories = try context.fetch(FetchDescriptor<FinanceManager.Category>())
         food = try #require(categories.first(where: { $0.name == "Продукты" }))
         salary = try #require(categories.first(where: { $0.name == "Заработная плата" }))
         try context.save()
     }
 
-    private func draft(_ amount: Decimal, _ kind: OperationKind, category: Category? = nil,
+    private func draft(_ amount: Decimal, _ kind: OperationKind, category: FinanceManager.Category? = nil,
                        target: Account? = nil, date: Date = .now) -> TransactionDraft {
         TransactionDraft(amount: amount, kind: kind, date: date, note: "", accountID: card.id,
                          categoryID: category?.id, targetAccountID: target?.id)
