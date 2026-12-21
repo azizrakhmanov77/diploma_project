@@ -2,26 +2,44 @@ import Foundation
 import Testing
 @testable import FinanceManager
 
-/// Категории из табл. 2.7: (расход за ноябрь, лимит, ожидаемый процент, ожидаемый статус).
-let novemberCases: [(name: String, spent: Decimal, limit: Decimal, execution: String, status: LimitStatus)] = [
-    ("Продукты", 2_400_000, 2_500_000, "96", .warning),
-    ("Жилье", 1_800_000, 1_800_000, "100", .exhausted),
-    ("Транспорт", 650_000, 800_000, "81.3", .warning),
-    ("Связь", 150_000, 150_000, "100", .exhausted),
-    ("Здоровье", 300_000, 400_000, "75", .normal),
-    ("Образование", 500_000, 500_000, "100", .exhausted),
-    ("Кафе", 1_100_000, 900_000, "122.2", .exceeded),
-    ("Одежда", 700_000, 1_000_000, "70", .normal),
-    ("Развлечения", 420_000, 500_000, "84", .warning),
-    ("Прочее", 180_000, 300_000, "60", .normal),
+/// Категория из табл. 2.7: расход за ноябрь, лимит, ожидаемый процент и статус.
+struct LimitCase: Sendable, CustomStringConvertible {
+    let name: String
+    let spent: Decimal
+    let limit: Decimal
+    let execution: String
+    let status: LimitStatus
+
+    init(_ name: String, _ spent: Decimal, _ limit: Decimal, _ execution: String, _ status: LimitStatus) {
+        self.name = name
+        self.spent = spent
+        self.limit = limit
+        self.execution = execution
+        self.status = status
+    }
+
+    var description: String { name }
+}
+
+let novemberCases: [LimitCase] = [
+    LimitCase("Продукты", 2_400_000, 2_500_000, "96", .warning),
+    LimitCase("Жилье", 1_800_000, 1_800_000, "100", .exhausted),
+    LimitCase("Транспорт", 650_000, 800_000, "81.3", .warning),
+    LimitCase("Связь", 150_000, 150_000, "100", .exhausted),
+    LimitCase("Здоровье", 300_000, 400_000, "75", .normal),
+    LimitCase("Образование", 500_000, 500_000, "100", .exhausted),
+    LimitCase("Кафе", 1_100_000, 900_000, "122.2", .exceeded),
+    LimitCase("Одежда", 700_000, 1_000_000, "70", .normal),
+    LimitCase("Развлечения", 420_000, 500_000, "84", .warning),
+    LimitCase("Прочее", 180_000, 300_000, "60", .normal),
 ]
 
 struct LimitStatusTests {
 
     @Test(arguments: novemberCases)
-    func statusAndExecution(_ c: (name: String, spent: Decimal, limit: Decimal, execution: String, status: LimitStatus)) {
-        #expect(LimitStatus(spent: c.spent, limit: c.limit) == c.status, "\(c.name)")
-        #expect(FinanceMath.limitExecution(spent: c.spent, limit: c.limit) == Decimal(string: c.execution), "\(c.name)")
+    func statusAndExecution(_ item: LimitCase) {
+        #expect(LimitStatus(spent: item.spent, limit: item.limit) == item.status, "\(item.name)")
+        #expect(FinanceMath.limitExecution(spent: item.spent, limit: item.limit) == Decimal(string: item.execution), "\(item.name)")
     }
 
     @Test func boundaries() {
@@ -59,7 +77,7 @@ struct MonthReportTests {
              // перевод между своими счетами не должен попасть в расходы
              OperationValue(amount: 1_000_000, kind: .transfer, date: date, categoryID: nil)]
         let previous = [OperationValue(amount: 8_100_000, kind: .expense, date: date, categoryID: nil)]
-        let limits = Dictionary(uniqueKeysWithValues: novemberCases.compactMap { c in ids[c.name].map { ($0, c.limit) } })
+        let limits = Dictionary(uniqueKeysWithValues: novemberCases.compactMap { item in ids[item.name].map { ($0, item.limit) } })
 
         let report = MonthReportBuilder.build(current: current, previous: previous, limits: limits)
 

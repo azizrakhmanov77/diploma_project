@@ -32,8 +32,8 @@ struct FinanceMathTests {
     }
 
     @Test func balanceOfAccount() {
-        let b = FinanceMath.balance(initial: 1_000_000, inflows: [500_000, 250_000], outflows: [300_000])
-        #expect(b == 1_450_000)
+        let balance = FinanceMath.balance(initial: 1_000_000, inflows: [500_000, 250_000], outflows: [300_000])
+        #expect(balance == 1_450_000)
     }
 
     @Test func percentWithZeroWholeIsUndefined() {
@@ -42,9 +42,9 @@ struct FinanceMathTests {
 
     @Test func decimalKeepsTiyins() {
         // 0,1 + 0,2 в Double дает 0,30000000000000004, в Decimal – ровно 0,3.
-        let a = Decimal(1) / 10
-        let b = Decimal(2) / 10
-        #expect(a + b == Decimal(3) / 10)
+        let first = Decimal(1) / 10
+        let second = Decimal(2) / 10
+        #expect(first + second == Decimal(3) / 10)
     }
 
     @Test func fiftyThirtyTwentySplit() {

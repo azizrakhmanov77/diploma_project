@@ -17,11 +17,11 @@ struct LockServiceTests {
     let hasher = PasscodeHasher(iterations: 1_000)
 
     @Test func hashDependsOnSalt() {
-        let a = hasher.hash("1234", salt: Data([1]))
-        let b = hasher.hash("1234", salt: Data([2]))
-        #expect(a != b)
-        #expect(a.count == 32)
-        #expect(PasscodeHasher.constantTimeEquals(a, hasher.hash("1234", salt: Data([1]))))
+        let first = hasher.hash("1234", salt: Data([1]))
+        let second = hasher.hash("1234", salt: Data([2]))
+        #expect(first != second)
+        #expect(first.count == 32)
+        #expect(PasscodeHasher.constantTimeEquals(first, hasher.hash("1234", salt: Data([1]))))
     }
 
     @Test func correctCodeUnlocks() throws {
