@@ -15,16 +15,17 @@ struct DataServicesTests {
         container = try DataStore.makeContainer(inMemory: true)
         context = container.mainContext
         try DefaultDataSeeder.seedIfNeeded(context)
-        app = AppContainer(modelContext: context, notifier: SpyNotifier(), lock: LockService(store: InMemorySecretStore()))
+        app = AppContainer(modelContainer: container, notifier: SpyNotifier(), lock: LockService(store: InMemorySecretStore()))
         card = Account(name: "Карта; основная", kind: .card, initialBalance: 1_000)
         context.insert(card)
         food = try #require(try context.fetch(FetchDescriptor<FinanceManager.Category>()).first(where: { $0.name == "Продукты" }))
         try context.save()
     }
 
-    @Test func csvEscapesSeparatorsAndUsesComma() throws {
+    @Test func csvEscapesSeparatorsAndUsesComma() async throws {
         try app.transactions.add(TransactionDraft(amount: Decimal(string: "1000.5")!, kind: .expense, date: .now,
                                                   note: "сказал \"привет\"", accountID: card.id, categoryID: food.id, targetAccountID: nil))
+        await app.pendingLimitCheck?.value
         let csv = try app.export.csv()
         let row = try #require(csv.components(separatedBy: "\r\n").last)
         #expect(row.contains(";1000,5;"))
@@ -32,10 +33,11 @@ struct DataServicesTests {
         #expect(row.contains("\"сказал \"\"привет\"\"\""))
     }
 
-    @Test func backupRoundTrip() throws {
+    @Test func backupRoundTrip() async throws {
         try app.transactions.add(TransactionDraft(amount: 250, kind: .expense, date: .now, note: "",
                                                   accountID: card.id, categoryID: food.id, targetAccountID: nil))
         try app.budget.setLimit(1_000, for: food, month: MonthInterval(containing: .now))
+        await app.pendingLimitCheck?.value
         let data = try ExportService.encoder().encode(app.export.makeBackup())
 
         try app.export.restore(from: data)
@@ -47,7 +49,7 @@ struct DataServicesTests {
         #expect(try app.analytics.limits(for: MonthInterval(containing: .now)).values.first == 1_000)
     }
 
-    @Test func monthlyTemplateCatchesUpMissedMonths() throws {
+    @Test func monthlyTemplateCatchesUpMissedMonths() async throws {
         let calendar = Calendar(identifier: .gregorian)
         let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 5)))
         let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20)))
@@ -58,6 +60,7 @@ struct DataServicesTests {
         // следующие даты: 5 октября и 5 ноября; 5 декабря еще не наступило
         #expect(app.templates.processDue(now: now) == 2)
         #expect(app.templates.processDue(now: now) == 0)
+        await app.pendingLimitCheck?.value
     }
 
     @Test func transferBetweenCurrenciesIsRejected() throws {
@@ -75,7 +78,7 @@ struct DataServicesTests {
 struct DemoDataTests {
     @Test func demoMonthMatchesTable27() throws {
         let container = try DataStore.makeContainer(inMemory: true)
-        let app = AppContainer(modelContext: container.mainContext, notifier: SpyNotifier(),
+        let app = AppContainer(modelContainer: container, notifier: SpyNotifier(),
                                lock: LockService(store: InMemorySecretStore()))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

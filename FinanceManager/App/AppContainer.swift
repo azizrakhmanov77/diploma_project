@@ -7,6 +7,8 @@ import SwiftData
 @MainActor
 @Observable
 final class AppContainer {
+    /// Контейнер хранится здесь, чтобы база жила не меньше сервисов и фоновых проверок лимитов.
+    let modelContainer: ModelContainer
     let modelContext: ModelContext
     let analytics: AnalyticsService
     let budget: BudgetService
@@ -16,8 +18,12 @@ final class AppContainer {
     let export: ExportService
     /// Меняется после каждой записи операции: экраны по нему понимают, что пора пересчитать данные.
     private(set) var revision = 0
+    /// Последняя запущенная проверка лимитов: тесты дожидаются ее, прежде чем проверять результат.
+    private(set) var pendingLimitCheck: Task<Void, Never>?
 
-    init(modelContext: ModelContext, notifier: LimitNotifying = LocalLimitNotifier(), lock: LockService? = nil) {
+    init(modelContainer: ModelContainer, notifier: LimitNotifying = LocalLimitNotifier(), lock: LockService? = nil) {
+        self.modelContainer = modelContainer
+        let modelContext = modelContainer.mainContext
         self.modelContext = modelContext
         self.lock = lock ?? LockService()
         let analytics = AnalyticsService(context: modelContext)
@@ -32,7 +38,7 @@ final class AppContainer {
         self.transactions.onChangeHandler = { [weak self] transaction in
             guard let self else { return }
             self.notifyChanged()
-            Task { await self.budget.checkLimits(after: transaction) }
+            self.pendingLimitCheck = Task { await self.budget.checkLimits(after: transaction) }
         }
     }
 

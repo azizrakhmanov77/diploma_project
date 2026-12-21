@@ -16,7 +16,7 @@ struct FinanceManagerApp: App {
         }
         let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         appContainer = AppContainer(
-            modelContext: container.mainContext,
+            modelContainer: container,
             lock: isUITesting ? LockService(store: InMemorySecretStore()) : nil
         )
         Self.seedDemoDataIfNeeded(container: container, app: appContainer)

@@ -119,12 +119,18 @@ final class ExportService {
         let backup = try Self.decoder().decode(Backup.self, from: data)
         guard backup.version == 1 else { throw CocoaError(.fileReadCorruptFile) }
 
-        try context.delete(model: FinanceTransaction.self)
-        try context.delete(model: CategoryLimit.self)
-        try context.delete(model: Budget.self)
-        try context.delete(model: Template.self)
-        try context.delete(model: Account.self)
-        try context.delete(model: Category.self)
+        // Пакетное удаление (context.delete(model:)) не справляется со связью операции со счетом:
+        // SwiftData отказывает с «Batch delete failed due to mandatory OTO nullify inverse».
+        // Поэтому объекты удаляются по одному; для личных данных это сотни, а не миллионы записей.
+        try deleteAll(FinanceTransaction.self)
+        // Сохраняем сразу: у счета правило удаления .deny, и счет можно удалить, только когда операций уже нет.
+        try context.save()
+        try deleteAll(CategoryLimit.self)
+        try deleteAll(Budget.self)
+        try deleteAll(Template.self)
+        try deleteAll(Account.self)
+        try deleteAll(Category.self)
+        try context.save()
 
         var accounts: [UUID: Account] = [:]
         for dto in backup.accounts {
@@ -178,6 +184,12 @@ final class ExportService {
                                     category: dto.category.flatMap { categories[$0] }))
         }
         try context.save()
+    }
+
+    private func deleteAll<T: PersistentModel>(_ type: T.Type) throws {
+        for object in try context.fetch(FetchDescriptor<T>()) {
+            context.delete(object)
+        }
     }
 
     private static func stamp() -> String {
