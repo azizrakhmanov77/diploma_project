@@ -1,0 +1,31 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Простое внедрение зависимостей: сервисы создаются один раз и передаются в ViewModel.
+/// В тестах контейнер собирается на базе в памяти.
+@MainActor
+@Observable
+final class AppContainer {
+    let modelContext: ModelContext
+    let analytics: AnalyticsService
+    let budget: BudgetService
+    let transactions: TransactionService
+    /// Меняется после каждой записи операции: экраны по нему понимают, что пора пересчитать данные.
+    private(set) var revision = 0
+
+    init(modelContext: ModelContext, notifier: LimitNotifying = LocalLimitNotifier()) {
+        self.modelContext = modelContext
+        let analytics = AnalyticsService(context: modelContext)
+        let budget = BudgetService(context: modelContext, notifier: notifier)
+        self.analytics = analytics
+        self.budget = budget
+        // Обработчик ссылается на self, поэтому назначается после инициализации всех полей.
+        self.transactions = TransactionService(context: modelContext)
+        self.transactions.onChangeHandler = { [weak self] transaction in
+            guard let self else { return }
+            self.revision += 1
+            Task { await self.budget.checkLimits(after: transaction) }
+        }
+    }
+}

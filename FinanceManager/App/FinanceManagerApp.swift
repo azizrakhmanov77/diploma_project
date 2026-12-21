@@ -17,22 +17,21 @@ struct FinanceManagerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(container: AppContainer(modelContext: container.mainContext))
         }
         .modelContainer(container)
     }
 }
 
-/// Временный корневой экран: экраны по рис. 2.2 появятся в следующих коммитах.
+/// Нижняя панель вкладок по карте экранов (рис. 2.2). Остальные вкладки появятся в следующих коммитах.
 struct RootView: View {
-    @Query(sort: \Category.sortOrder) private var categories: [Category]
+    @State var container: AppContainer
 
     var body: some View {
-        NavigationStack {
-            List(categories) { category in
-                Label(category.name, systemImage: category.icon)
-            }
-            .navigationTitle("Категории")
+        TabView {
+            HomeView(container: container)
+                .tabItem { Label("Главная", systemImage: "house.fill") }
         }
+        .tint(.brand)
     }
 }
