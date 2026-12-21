@@ -20,7 +20,7 @@ struct SettingsView: View {
             Section("Счета") {
                 ForEach(accounts) { account in
                     Button { editingAccount = account } label: {
-                        row(account.name, value: Money.format(container.transactions.balance(of: account)))
+                        row(account.name, value: Money.format(container.transactions.balance(of: account), currency: account.currencyCode))
                     }
                 }
                 Button("Добавить счет") { isAddingAccount = true }.foregroundStyle(Theme.brand)

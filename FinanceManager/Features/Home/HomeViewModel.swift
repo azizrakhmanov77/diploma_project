@@ -10,6 +10,7 @@ final class HomeViewModel {
         let id: UUID
         let name: String
         let balance: Decimal
+        let currency: String
     }
 
     private(set) var month: MonthInterval
@@ -30,7 +31,8 @@ final class HomeViewModel {
         self.month = MonthInterval(containing: now())
     }
 
-    var totalBalance: Decimal { accounts.map(\.balance).reduce(0, +) }
+    /// Итог считается только по счетам в основной валюте: суммировать разные валюты без курса нельзя.
+    var totalBalance: Decimal { accounts.filter { $0.currency == CurrencySetting.code }.map(\.balance).reduce(0, +) }
     var hasAccounts: Bool { !accounts.isEmpty }
     var isCurrentMonth: Bool { month.contains(now()) }
 
@@ -52,7 +54,9 @@ final class HomeViewModel {
             let all = try context.fetch(FetchDescriptor<Account>(
                 predicate: #Predicate { !$0.isArchived }, sortBy: [SortDescriptor(\.createdAt)]
             ))
-            accounts = all.map { AccountRow(id: $0.id, name: $0.name, balance: container.transactions.balance(of: $0)) }
+            accounts = all.map {
+                AccountRow(id: $0.id, name: $0.name, balance: container.transactions.balance(of: $0), currency: $0.currencyCode)
+            }
 
             let start = month.start, end = month.end
             var recentDescriptor = FetchDescriptor<FinanceTransaction>(

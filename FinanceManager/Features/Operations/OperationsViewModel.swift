@@ -24,6 +24,34 @@ enum OperationFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// Период списка операций (ФТ-06).
+enum OperationPeriod: String, CaseIterable, Identifiable {
+    case thisMonth, lastMonth, threeMonths, all
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .thisMonth: "Этот месяц"
+        case .lastMonth: "Прошлый месяц"
+        case .threeMonths: "3 месяца"
+        case .all: "Все время"
+        }
+    }
+
+    func interval(now: Date, calendar: Calendar = .current) -> DateInterval? {
+        let current = MonthInterval(containing: now, calendar: calendar)
+        switch self {
+        case .thisMonth: return DateInterval(start: current.start, end: current.end)
+        case .lastMonth:
+            let previous = current.previous(calendar: calendar)
+            return DateInterval(start: previous.start, end: previous.end)
+        case .threeMonths:
+            let start = current.previous(calendar: calendar).previous(calendar: calendar).start
+            return DateInterval(start: start, end: current.end)
+        case .all: return nil
+        }
+    }
+}
+
 /// Группа операций за один день с итогом дня.
 struct DayGroup: Identifiable, Equatable {
     var id: Date { day }
@@ -39,14 +67,21 @@ final class OperationsViewModel {
     var filter: OperationFilter = .all { didSet { rebuild() } }
     var accountID: UUID? { didSet { rebuild() } }
     var searchText = "" { didSet { rebuild() } }
+    var period: OperationPeriod = .thisMonth { didSet { rebuild() } }
+    var categoryID: UUID? { didSet { rebuild() } }
 
     private(set) var days: [DayGroup] = []
     private(set) var accounts: [Account] = []
+    private(set) var categories: [Category] = []
     private var source: [FinanceTransaction] = []
     private let container: AppContainer
 
     init(container: AppContainer) {
         self.container = container
+    }
+
+    var categoryTitle: String {
+        categories.first { $0.id == categoryID }?.name ?? "Все категории"
     }
 
     var accountTitle: String {
@@ -56,6 +91,7 @@ final class OperationsViewModel {
     func load() {
         let context = container.modelContext
         accounts = (try? context.fetch(FetchDescriptor<Account>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        categories = (try? context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         source = (try? context.fetch(FetchDescriptor<FinanceTransaction>(
             sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
         ))) ?? []
@@ -72,7 +108,11 @@ final class OperationsViewModel {
     }
 
     private func rebuild() {
+        let range = period.interval(now: .now)
         let filtered = Self.apply(source, kind: filter.kind, accountID: accountID, search: searchText)
+            .filter { op in
+                (range?.contains(op.date) ?? true) && (categoryID == nil || op.category?.id == categoryID)
+            }
         days = Self.group(filtered)
     }
 

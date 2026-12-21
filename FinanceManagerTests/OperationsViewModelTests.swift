@@ -52,3 +52,18 @@ struct OperationsViewModelTests {
         #expect(groups[1].total == -95_000)
     }
 }
+
+struct OperationPeriodTests {
+    @Test func periodsCoverExpectedMonths() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tashkent")!
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20)))
+        let this = try #require(OperationPeriod.thisMonth.interval(now: now, calendar: calendar))
+        let last = try #require(OperationPeriod.lastMonth.interval(now: now, calendar: calendar))
+        let three = try #require(OperationPeriod.threeMonths.interval(now: now, calendar: calendar))
+        #expect(calendar.component(.month, from: this.start) == 11)
+        #expect(calendar.component(.month, from: last.start) == 10)
+        #expect(calendar.component(.month, from: three.start) == 9)
+        #expect(OperationPeriod.all.interval(now: now) == nil)
+    }
+}

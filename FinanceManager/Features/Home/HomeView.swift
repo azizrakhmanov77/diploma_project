@@ -77,7 +77,9 @@ struct HomeView: View {
                     ForEach(viewModel.accounts) { account in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(account.name).font(.system(size: 12)).foregroundStyle(Theme.brandSoft).lineLimit(1)
-                            Text(Money.number(account.balance)).font(.system(size: 14, weight: .semibold))
+                            Text(account.currency == CurrencySetting.code ? Money.number(account.balance)
+                                 : Money.format(account.balance, currency: account.currency))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

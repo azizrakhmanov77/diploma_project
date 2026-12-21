@@ -4,6 +4,7 @@ struct AddOperationView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: AddOperationViewModel
     @FocusState private var amountFocused: Bool
+    @State private var confirmDelete = false
 
     init(container: AppContainer, editing: FinanceTransaction? = nil) {
         _viewModel = State(initialValue: AddOperationViewModel(container: container, editing: editing))
@@ -57,6 +58,12 @@ struct AddOperationView: View {
                     }
                 }
 
+                if viewModel.isEditing {
+                    Section {
+                        Button("Удалить операцию", role: .destructive) { confirmDelete = true }
+                    }
+                }
+
                 if let error = viewModel.errorText {
                     Section { Text(error).foregroundStyle(.red) }
                 }
@@ -72,6 +79,9 @@ struct AddOperationView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
                 .background(Theme.background)
+            }
+            .confirmationDialog("Удалить операцию?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Удалить", role: .destructive) { if viewModel.deleteEditing() { dismiss() } }
             }
             .navigationTitle(viewModel.isEditing ? "Операция" : "Новая операция")
             .navigationBarTitleDisplayMode(.inline)

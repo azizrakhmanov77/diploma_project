@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 /// Изменение лимитов на месяц (ФТ-08). Пустое поле – лимита нет.
 struct LimitsEditView: View {
@@ -80,6 +81,8 @@ struct LimitsEditView: View {
                 }
             }
             container.notifyChanged()
+            // Разрешение спрашиваем в момент, когда пользователь понимает зачем: при первой установке лимитов.
+            Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
             dismiss()
         } catch {
             errorText = error.localizedDescription

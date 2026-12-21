@@ -5,6 +5,7 @@ struct OperationsView: View {
     @State private var viewModel: OperationsViewModel
     @State private var editing: FinanceTransaction?
     @State private var isAddPresented = false
+    @State private var pendingDelete: UUID?
     private let container: AppContainer
 
     init(container: AppContainer) {
@@ -33,7 +34,7 @@ struct OperationsView: View {
                         }
                         .buttonStyle(.plain)
                         .swipeActions {
-                            Button("Удалить", role: .destructive) { viewModel.delete(id: row.id) }
+                            Button("Удалить", role: .destructive) { pendingDelete = row.id }
                         }
                     }
                 } header: {
@@ -57,6 +58,16 @@ struct OperationsView: View {
             Button("Добавить", systemImage: "plus") { isAddPresented = true }
                 .disabled(viewModel.accounts.isEmpty)
         }
+        .confirmationDialog("Удалить операцию?", isPresented: Binding(
+            get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
+        ), titleVisibility: .visible) {
+            Button("Удалить", role: .destructive) {
+                if let id = pendingDelete { viewModel.delete(id: id) }
+                pendingDelete = nil
+            }
+        } message: {
+            Text("Остатки счетов и бюджет будут пересчитаны.")
+        }
         .sheet(item: $editing) { AddOperationView(container: container, editing: $0) }
         .sheet(isPresented: $isAddPresented) { AddOperationView(container: container) }
         .task(id: container.revision) { viewModel.load() }
@@ -75,6 +86,17 @@ struct OperationsView: View {
                         .background(on ? Theme.brand : Theme.card, in: Capsule())
                         .overlay(Capsule().stroke(on ? Theme.brand : Theme.border))
                         .accessibilityAddTraits(on ? .isSelected : [])
+                }
+                filterMenu(viewModel.period.title) {
+                    ForEach(OperationPeriod.allCases) { period in
+                        Button(period.title) { viewModel.period = period }
+                    }
+                }
+                filterMenu(viewModel.categoryTitle) {
+                    Button("Все категории") { viewModel.categoryID = nil }
+                    ForEach(viewModel.categories.filter { !$0.isHidden }) { category in
+                        Button(category.name) { viewModel.categoryID = category.id }
+                    }
                 }
                 Menu {
                     Button("Все счета") { viewModel.accountID = nil }
@@ -95,6 +117,23 @@ struct OperationsView: View {
                 }
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private func filterMenu<Items: View>(_ title: String, @ViewBuilder items: () -> Items) -> some View {
+        Menu {
+            items()
+        } label: {
+            HStack(spacing: 4) {
+                Text(title).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Theme.text)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 14)
+            .background(Theme.card, in: Capsule())
+            .overlay(Capsule().stroke(Theme.border))
         }
     }
 

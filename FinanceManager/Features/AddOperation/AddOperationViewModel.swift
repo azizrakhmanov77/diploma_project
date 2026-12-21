@@ -72,6 +72,17 @@ final class AddOperationViewModel {
         if accountID == nil { accountID = accounts.first?.id }
     }
 
+    func deleteEditing() -> Bool {
+        guard let editing else { return false }
+        do {
+            try container.transactions.delete(editing)
+            return true
+        } catch {
+            errorText = error.localizedDescription
+            return false
+        }
+    }
+
     /// Возвращает true, если операция сохранена и форму можно закрыть.
     func save() -> Bool {
         guard let amount = Money.parse(amountText), let accountID else {

@@ -10,6 +10,7 @@ struct AccountEditView: View {
     @State private var name = ""
     @State private var kind: AccountKind = .card
     @State private var initialText = ""
+    @State private var currency = CurrencySetting.code
     @State private var errorText: String?
 
     var body: some View {
@@ -20,11 +21,15 @@ struct AccountEditView: View {
                     Picker("Тип", selection: $kind) {
                         ForEach(AccountKind.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
+                    Picker("Валюта счета", selection: $currency) {
+                        ForEach(CurrencySetting.all, id: \.self) { Text("\(Money.symbol(for: $0)) (\($0))").tag($0) }
+                    }
+                    .disabled(!(account?.transactions.isEmpty ?? true))
                 }
                 Section {
                     TextField("0", text: $initialText).keyboardType(.decimalPad)
                 } header: {
-                    Text("Начальный остаток, \(Money.symbol(for: CurrencySetting.code))")
+                    Text("Начальный остаток, \(Money.symbol(for: currency))")
                 } footer: {
                     Text("Текущий остаток считается так: начальный остаток плюс доходы и поступления минус расходы и списания.")
                 }
@@ -57,6 +62,7 @@ struct AccountEditView: View {
         guard let account else { return }
         name = account.name
         kind = account.kind
+        currency = account.currencyCode
         initialText = account.initialBalance == 0 ? "" : Money.number(account.initialBalance)
     }
 
@@ -70,9 +76,10 @@ struct AccountEditView: View {
         if let account {
             account.name = title
             account.kind = kind
+            account.currencyCode = currency
             account.initialBalance = initial
         } else {
-            container.modelContext.insert(Account(name: title, kind: kind, currencyCode: CurrencySetting.code, initialBalance: initial))
+            container.modelContext.insert(Account(name: title, kind: kind, currencyCode: currency, initialBalance: initial))
         }
         commit()
     }
