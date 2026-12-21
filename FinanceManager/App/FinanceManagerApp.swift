@@ -24,16 +24,3 @@ struct FinanceManagerApp: App {
         .modelContainer(container)
     }
 }
-
-/// Нижняя панель вкладок по карте экранов (рис. 2.2). Остальные вкладки появятся в следующих коммитах.
-struct RootView: View {
-    let container: AppContainer
-
-    var body: some View {
-        TabView {
-            HomeView(container: container)
-                .tabItem { Label("Главная", systemImage: "house.fill") }
-        }
-        .tint(.brand)
-    }
-}

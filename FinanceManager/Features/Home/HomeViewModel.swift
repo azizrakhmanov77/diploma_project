@@ -2,14 +2,13 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Главный экран (рис. 2.3, а): итоги месяца, остатки счетов, прогноз, лимиты под угрозой.
+/// Главный экран (макет Main, рис. 2.3, а): остатки, итоги месяца, бюджет, последние операции.
 @MainActor
 @Observable
 final class HomeViewModel {
     struct AccountRow: Identifiable, Equatable {
         let id: UUID
         let name: String
-        let icon: String
         let balance: Decimal
     }
 
@@ -17,8 +16,9 @@ final class HomeViewModel {
     private(set) var report: MonthReport?
     private(set) var forecastTotal: Decimal?
     private(set) var accounts: [AccountRow] = []
-    private(set) var riskyLines: [CategoryLine] = []
-    private(set) var categoryNames: [UUID: String] = [:]
+    private(set) var recent: [OperationRowModel] = []
+    /// Текст плашки под бюджетом: самая сильная проблема с лимитами.
+    private(set) var budgetAlert: String?
     private(set) var errorText: String?
 
     private let container: AppContainer
@@ -31,27 +31,36 @@ final class HomeViewModel {
     }
 
     var totalBalance: Decimal { accounts.map(\.balance).reduce(0, +) }
+    var hasAccounts: Bool { !accounts.isEmpty }
+    var isCurrentMonth: Bool { month.contains(now()) }
 
-    /// Прогноз выше суммы лимитов – повод показать предупреждение.
-    var forecastExceedsLimits: Bool {
-        guard let forecastTotal, let limit = report?.totalLimit, limit > 0 else { return false }
-        return forecastTotal > limit
+    /// Доля потраченного от суммы лимитов для полосы «Бюджет месяца» (0…1).
+    var budgetProgress: Double {
+        guard let report, report.totalLimit > 0 else { return 0 }
+        let ratio = NSDecimalNumber(decimal: report.expense / report.totalLimit).doubleValue
+        return min(max(ratio, 0), 1)
     }
 
     func load() {
         do {
             let report = try container.analytics.report(for: month)
             self.report = report
-            forecastTotal = try container.analytics.forecast(for: month, today: now())?.total
-            riskyLines = report.lines.filter { ($0.status ?? .normal) >= .warning }
-            let categories = try container.modelContext.fetch(FetchDescriptor<Category>())
-            categoryNames = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0.name) })
-            let all = try container.modelContext.fetch(FetchDescriptor<Account>(
+            forecastTotal = isCurrentMonth ? try container.analytics.forecast(for: month, today: now())?.total : nil
+            budgetAlert = makeAlert(report)
+
+            let context = container.modelContext
+            let all = try context.fetch(FetchDescriptor<Account>(
                 predicate: #Predicate { !$0.isArchived }, sortBy: [SortDescriptor(\.createdAt)]
             ))
-            accounts = all.map {
-                AccountRow(id: $0.id, name: $0.name, icon: icon(for: $0.kind), balance: container.transactions.balance(of: $0))
-            }
+            accounts = all.map { AccountRow(id: $0.id, name: $0.name, balance: container.transactions.balance(of: $0)) }
+
+            let start = month.start, end = month.end
+            var recentDescriptor = FetchDescriptor<FinanceTransaction>(
+                predicate: #Predicate { $0.date >= start && $0.date < end },
+                sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
+            )
+            recentDescriptor.fetchLimit = 4
+            recent = try context.fetch(recentDescriptor).map(OperationRowModel.init)
             errorText = nil
         } catch {
             errorText = error.localizedDescription
@@ -64,17 +73,31 @@ final class HomeViewModel {
     }
 
     func showNextMonth() {
-        let next = MonthInterval(containing: month.end)
-        guard next.start <= now() else { return }
-        month = next
+        guard !isCurrentMonth else { return }
+        month = MonthInterval(containing: month.end)
         load()
     }
 
-    private func icon(for kind: AccountKind) -> String {
-        switch kind {
-        case .card: "creditcard.fill"
-        case .cash: "banknote.fill"
-        case .savings: "building.columns.fill"
+    /// Сначала превышения (с суммой перерасхода), затем исчерпанные лимиты, затем прогноз выше лимитов.
+    private func makeAlert(_ report: MonthReport) -> String? {
+        let names = categoryNames()
+        let exceeded = report.lines
+            .filter { $0.status == .exceeded }
+            .max { ($0.spent - ($0.limit ?? 0)) < ($1.spent - ($1.limit ?? 0)) }
+        if let line = exceeded, let limit = line.limit {
+            return "\(names[line.categoryID] ?? "Категория"): лимит превышен на \(Money.format(line.spent - limit))"
         }
+        if let line = report.lines.first(where: { $0.status == .exhausted }) {
+            return "\(names[line.categoryID] ?? "Категория"): лимит исчерпан"
+        }
+        if let forecastTotal, report.totalLimit > 0, forecastTotal > report.totalLimit {
+            return "По прогнозу расходы месяца превысят лимиты: \(Money.format(forecastTotal))"
+        }
+        return nil
+    }
+
+    private func categoryNames() -> [UUID: String] {
+        let categories = (try? container.modelContext.fetch(FetchDescriptor<Category>())) ?? []
+        return Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0.name) })
     }
 }

@@ -1,0 +1,65 @@
+import SwiftData
+import SwiftUI
+import UIKit
+
+/// Макет Settings: счета, категории, безопасность, данные, общие.
+/// Разделы «Безопасность» и «Данные» наполняются в следующих коммитах.
+struct SettingsView: View {
+    let container: AppContainer
+    @Query(filter: #Predicate<Account> { !$0.isArchived }, sort: \Account.createdAt) private var accounts: [Account]
+    @Query private var categories: [Category]
+    @AppStorage(CurrencySetting.key) private var currency = "UZS"
+    @State private var editingAccount: Account?
+    @State private var isAddingAccount = false
+
+    var body: some View {
+        List {
+            Section("Счета") {
+                ForEach(accounts) { account in
+                    Button { editingAccount = account } label: {
+                        row(account.name, value: Money.format(container.transactions.balance(of: account)))
+                    }
+                }
+                Button("Добавить счет") { isAddingAccount = true }.foregroundStyle(Theme.brand)
+            }
+
+            Section("Категории") {
+                NavigationLink {
+                    CategoriesView(container: container, kind: .expense)
+                } label: {
+                    row("Категории расходов", value: "\(categories.filter { $0.kind == .expense && !$0.isHidden }.count)")
+                }
+                NavigationLink {
+                    CategoriesView(container: container, kind: .income)
+                } label: {
+                    row("Категории доходов", value: "\(categories.filter { $0.kind == .income && !$0.isHidden }.count)")
+                }
+            }
+
+            Section("Общие") {
+                Picker("Основная валюта", selection: $currency) {
+                    ForEach(CurrencySetting.all, id: \.self) { code in
+                        Text("\(Money.symbol(for: code)) (\(code))").tag(code)
+                    }
+                }
+                .onChange(of: currency) { container.notifyChanged() }
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    row("Язык", value: Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "ru")?.capitalized ?? "")
+                }
+            }
+        }
+        .navigationTitle("Настройки")
+        .sheet(item: $editingAccount) { AccountEditView(container: container, account: $0) }
+        .sheet(isPresented: $isAddingAccount) { AccountEditView(container: container) }
+    }
+
+    private func row(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.text)
+            Spacer()
+            Text(value).foregroundStyle(Theme.secondary).monospacedDigit()
+        }
+    }
+}

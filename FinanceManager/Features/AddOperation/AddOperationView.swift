@@ -14,10 +14,12 @@ struct AddOperationView: View {
             Form {
                 Section {
                     Picker("Тип", selection: $viewModel.kind) {
-                        ForEach(OperationKind.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach([OperationKind.expense, .income, .transfer], id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
 
+                    Text("Сумма, \(Money.symbol(for: CurrencySetting.code))")
+                        .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                     TextField("0", text: $viewModel.amountText)
                         .keyboardType(.decimalPad)
                         .font(.system(size: 34, weight: .bold))
@@ -46,18 +48,35 @@ struct AddOperationView: View {
                     TextField("Комментарий", text: $viewModel.note, axis: .vertical)
                 }
 
+                if let preview = viewModel.limitPreview {
+                    Section {
+                        Label(preview.text, systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(preview.status.color)
+                            .listRowBackground(preview.status.tint)
+                    }
+                }
+
                 if let error = viewModel.errorText {
                     Section { Text(error).foregroundStyle(.red) }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button { if viewModel.save() { dismiss() } } label: {
+                    Text("Сохранить").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.brand)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .disabled(!viewModel.canSave)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+                .background(Theme.background)
             }
             .navigationTitle(viewModel.isEditing ? "Операция" : "Новая операция")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") { if viewModel.save() { dismiss() } }
-                        .disabled(!viewModel.canSave)
-                }
             }
             .onAppear {
                 viewModel.load()

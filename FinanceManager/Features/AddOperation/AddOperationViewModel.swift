@@ -42,6 +42,22 @@ final class AddOperationViewModel {
         return categories.filter { $0.kind == wanted && !$0.isHidden }
     }
 
+    /// Подсказка из макета: каким станет исполнение лимита после сохранения расхода.
+    var limitPreview: (text: String, status: LimitStatus)? {
+        guard kind == .expense, let categoryID, let amount = Money.parse(amountText), amount > 0,
+              let category = categories.first(where: { $0.id == categoryID }) else { return nil }
+        let month = MonthInterval(containing: date)
+        guard let limit = (try? container.analytics.limits(for: month))?[categoryID],
+              var spent = try? container.budget.spent(in: category, month: month) else { return nil }
+        if let editing, editing.category?.id == categoryID, month.contains(editing.date), editing.kind == .expense {
+            spent -= editing.amount
+        }
+        let after = spent + amount
+        let status = LimitStatus(spent: after, limit: limit)
+        guard status != .normal, let pct = FinanceMath.limitExecution(spent: after, limit: limit) else { return nil }
+        return ("После сохранения расходы по категории «\(category.name)» составят \(Percent.format(pct)) лимита", status)
+    }
+
     var canSave: Bool {
         guard let amount = Money.parse(amountText), amount > 0, accountID != nil else { return false }
         return kind == .transfer ? targetAccountID != nil : categoryID != nil

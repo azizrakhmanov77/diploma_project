@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// Пять вкладок по карте экранов (рис. 2.2).
+enum AppTab: Hashable {
+    case home, operations, analytics, budget, settings
+}
+
+struct RootView: View {
+    let container: AppContainer
+    @State private var selectedTab: AppTab = .home
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            NavigationStack { HomeView(container: container, selectedTab: $selectedTab) }
+                .tabItem { Label("Главная", systemImage: "house") }
+                .tag(AppTab.home)
+
+            NavigationStack { PlaceholderView(title: "Операции") }
+                .tabItem { Label("Операции", systemImage: "list.bullet") }
+                .tag(AppTab.operations)
+
+            NavigationStack { PlaceholderView(title: "Аналитика") }
+                .tabItem { Label("Аналитика", systemImage: "chart.pie") }
+                .tag(AppTab.analytics)
+
+            NavigationStack { PlaceholderView(title: "Бюджет") }
+                .tabItem { Label("Бюджет", systemImage: "target") }
+                .tag(AppTab.budget)
+
+            NavigationStack { SettingsView(container: container) }
+                .tabItem { Label("Настройки", systemImage: "gearshape") }
+                .tag(AppTab.settings)
+        }
+        .tint(Theme.brand)
+    }
+}
+
+/// Временная заглушка вкладки до появления экрана.
+struct PlaceholderView: View {
+    let title: String
+    var body: some View {
+        ContentUnavailableView(title, systemImage: "hammer", description: Text("Экран в разработке"))
+            .navigationTitle(title)
+    }
+}

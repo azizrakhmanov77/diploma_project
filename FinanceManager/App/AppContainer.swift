@@ -24,8 +24,13 @@ final class AppContainer {
         self.transactions = TransactionService(context: modelContext)
         self.transactions.onChangeHandler = { [weak self] transaction in
             guard let self else { return }
-            self.revision += 1
+            self.notifyChanged()
             Task { await self.budget.checkLimits(after: transaction) }
         }
+    }
+
+    /// Сообщает экранам, что данные изменились (операции, счета, категории, лимиты).
+    func notifyChanged() {
+        revision += 1
     }
 }

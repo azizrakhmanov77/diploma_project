@@ -1,158 +1,214 @@
 import SwiftUI
 
+/// Макет Main: «Обзор», карточка остатков, итоги месяца, бюджет месяца, последние операции, кнопка «+».
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var isAddPresented = false
+    @State private var isAccountPresented = false
+    @Binding var selectedTab: AppTab
     private let container: AppContainer
 
-    init(container: AppContainer) {
+    init(container: AppContainer, selectedTab: Binding<AppTab>) {
         self.container = container
+        _selectedTab = selectedTab
         _viewModel = State(initialValue: HomeViewModel(container: container))
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    monthSwitcher
-                    balanceCard
-                    summaryGrid
-                    if !viewModel.riskyLines.isEmpty { limitsCard }
-                    accountsCard
+        ScrollView {
+            VStack(spacing: 16) {
+                header
+                balanceCard
+                if viewModel.hasAccounts {
+                    summaryCard
+                    if let report = viewModel.report, report.totalLimit > 0 { budgetCard(report) }
+                    recentCard
+                } else {
+                    firstAccountCard
                 }
-                .padding(16)
-                .padding(.bottom, 96)
             }
-            .background(Color.screenBackground)
-            .navigationTitle("Главная")
-            .overlay(alignment: .bottomTrailing) { addButton }
-            .sheet(isPresented: $isAddPresented) {
-                AddOperationView(container: container)
-            }
-            .task(id: container.revision) { viewModel.load() }
+            .padding(.horizontal, Theme.screenPadding)
+            .padding(.top, 8)
+            .padding(.bottom, 96)
         }
+        .background(Theme.background)
+        .overlay(alignment: .bottomTrailing) {
+            if viewModel.hasAccounts { addButton }
+        }
+        .sheet(isPresented: $isAddPresented) { AddOperationView(container: container) }
+        .sheet(isPresented: $isAccountPresented) { AccountEditView(container: container) }
+        .task(id: container.revision) { viewModel.load() }
     }
 
-    private var monthSwitcher: some View {
+    private var header: some View {
         HStack {
-            Button { viewModel.showPreviousMonth() } label: { Image(systemName: "chevron.left") }
+            Text("Обзор").font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.text)
             Spacer()
-            Text(viewModel.month.start.formatted(.dateTime.month(.wide).year()).capitalized)
-                .font(.headline)
-            Spacer()
-            Button { viewModel.showNextMonth() } label: { Image(systemName: "chevron.right") }
+            Menu {
+                Button("Предыдущий месяц", systemImage: "chevron.left") { viewModel.showPreviousMonth() }
+                Button("Следующий месяц", systemImage: "chevron.right") { viewModel.showNextMonth() }
+                    .disabled(viewModel.isCurrentMonth)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(viewModel.month.start.monthYear)
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+                }
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Theme.text)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 14)
+                .background(Theme.card, in: Capsule())
+            }
         }
-        .padding(.horizontal, 8)
     }
 
     private var balanceCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Всего на счетах").font(.subheadline).foregroundStyle(.white.opacity(0.8))
-            Text(Money.format(viewModel.totalBalance))
-                .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let forecast = viewModel.forecastTotal {
-                Label("Прогноз расходов: \(Money.short(forecast))",
-                      systemImage: viewModel.forecastExceedsLimits ? "exclamationmark.triangle.fill" : "chart.line.uptrend.xyaxis")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.9))
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Всего на счетах").font(.system(size: 14)).foregroundStyle(Theme.brandSoft)
+                (Text(Money.number(viewModel.totalBalance)).font(.system(size: 32, weight: .bold))
+                 + Text(" \(Money.symbol(for: CurrencySetting.code))").font(.system(size: 18, weight: .medium)))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            if viewModel.hasAccounts {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(viewModel.accounts) { account in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(account.name).font(.system(size: 12)).foregroundStyle(Theme.brandSoft).lineLimit(1)
+                            Text(Money.number(account.balance)).font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Color.brand, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.brand, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
     }
 
-    /// Сетка 2×2: доходы, расходы, сальдо, норма сбережений.
-    private var summaryGrid: some View {
+    private var summaryCard: some View {
         let report = viewModel.report
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            SummaryTile(title: "Доходы", value: Money.short(report?.income ?? 0), tint: .green)
-            SummaryTile(title: "Расходы", value: Money.short(report?.expense ?? 0), tint: .red,
-                        footnote: Percent.signed(report?.dynamics) + " к прошлому месяцу")
-            SummaryTile(title: "Сальдо", value: Money.short(report?.saldo ?? 0), tint: .brand)
-            SummaryTile(title: "Норма сбережений", value: Percent.format(report?.savingsRate), tint: .teal)
+        let monthName = viewModel.month.start.formatted(.dateTime.month(.wide)).capitalized
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("\(monthName): итоги месяца").font(.system(size: 16, weight: .semibold))
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
+                GridRow {
+                    metric("Доходы", Money.signed(report?.income ?? 0), color: Theme.income)
+                    metric("Расходы", Money.signed(-(report?.expense ?? 0)))
+                }
+                GridRow {
+                    metric("Сальдо", Money.signed(report?.saldo ?? 0))
+                    metric("Норма сбережений", Percent.format(report?.savingsRate))
+                }
+            }
         }
+        .foregroundStyle(Theme.text)
+        .card()
     }
 
-    private var limitsCard: some View {
-        Card(title: "Лимиты под угрозой") {
-            ForEach(viewModel.riskyLines) { line in
-                HStack {
-                    Text(viewModel.categoryNames[line.categoryID] ?? "Категория")
-                    Spacer()
-                    Text(Percent.format(line.execution)).monospacedDigit()
-                    Circle().fill((line.status ?? .normal).color).frame(width: 10, height: 10)
-                }
-                .font(.subheadline)
-            }
+    private func metric(_ title: String, _ value: String, color: Color = Theme.text) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+            Text(value).font(.system(size: 18, weight: .semibold)).foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var accountsCard: some View {
-        Card(title: "Счета") {
-            if viewModel.accounts.isEmpty {
-                Text("Добавьте счет в настройках").foregroundStyle(.secondary).font(.subheadline)
-            }
-            ForEach(viewModel.accounts) { account in
-                HStack {
-                    Image(systemName: account.icon).foregroundStyle(Color.brand).frame(width: 28)
-                    Text(account.name)
+    private func budgetCard(_ report: MonthReport) -> some View {
+        Button { selectedTab = .budget } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Бюджет месяца").font(.system(size: 16, weight: .semibold))
                     Spacer()
-                    Text(Money.format(account.balance)).monospacedDigit()
+                    Text(Percent.format(report.totalExecution)).font(.system(size: 14)).foregroundStyle(Theme.secondary)
                 }
-                .font(.subheadline)
+                ProgressBar(value: viewModel.budgetProgress)
+                Text("Потрачено \(Money.number(report.expense)) из \(Money.format(report.totalLimit))")
+                    .font(.system(size: 14)).foregroundStyle(Theme.secondary)
+                if let alert = viewModel.budgetAlert {
+                    Label(alert, systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.warningText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 12)
+                        .background(LimitStatus.warning.tint, in: RoundedRectangle(cornerRadius: 12))
+                }
             }
+            .foregroundStyle(Theme.text)
+            .card()
         }
+        .buttonStyle(.plain)
+    }
+
+    private var recentCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Последние операции").font(.system(size: 16, weight: .semibold))
+                Spacer()
+                Button("Все") { selectedTab = .operations }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.brand)
+                    .padding(.vertical, 6)
+            }
+            .padding(.bottom, 6)
+            if viewModel.recent.isEmpty {
+                Text("В этом месяце операций нет").font(.system(size: 14)).foregroundStyle(Theme.secondary).padding(.vertical, 10)
+            }
+            ForEach(viewModel.recent) { OperationRow(model: $0) }
+        }
+        .foregroundStyle(Theme.text)
+        .card(padding: EdgeInsets(top: 18, leading: 20, bottom: 8, trailing: 20))
+    }
+
+    private var firstAccountCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Начните с первого счета").font(.system(size: 16, weight: .semibold))
+            Text("Добавьте карту, наличные или накопления. Остаток будет пересчитываться по операциям.")
+                .font(.system(size: 14)).foregroundStyle(Theme.secondary)
+            Button("Добавить счет") { isAccountPresented = true }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.brand)
+        }
+        .foregroundStyle(Theme.text)
+        .card()
     }
 
     private var addButton: some View {
         Button { isAddPresented = true } label: {
             Image(systemName: "plus")
-                .font(.title2.bold())
+                .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 60, height: 60)
-                .background(Color.brand, in: Circle())
-                .shadow(radius: 6, y: 3)
+                .background(Theme.brand, in: Circle())
+                .shadow(color: Theme.brand.opacity(0.35), radius: 10, y: 4)
         }
-        .padding(20)
+        .padding(.trailing, 20)
+        .padding(.bottom, 16)
         .accessibilityLabel("Добавить операцию")
     }
 }
 
-struct SummaryTile: View {
-    let title: String
-    let value: String
-    let tint: Color
-    var footnote: String?
+/// Полоса прогресса высотой 10 pt, как в макетах «Главная» и «Бюджет».
+struct ProgressBar: View {
+    let value: Double
+    var color: Color = Theme.brand
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.bold()).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
-            if let footnote {
-                Text(footnote).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.track)
+                Capsule().fill(color).frame(width: proxy.size.width * min(max(value, 0), 1))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .padding(12)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct Card<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
-            content
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+        .frame(height: 10)
+        .accessibilityValue(Text("\(Int(value * 100)) процентов"))
     }
 }
