@@ -71,7 +71,7 @@ final class BudgetViewModel {
         let groups = (try? container.analytics.needGroupTotals(for: month)) ?? [:]
         let split = RuleFiftyThirtyTwenty.split(
             income: report.income, needsExpense: groups[.needs] ?? 0,
-            wantsExpense: groups[.wants] ?? 0, saldo: report.saldo
+            wantsExpense: groups[.wants] ?? 0, saldo: report.saldo, savingsExpense: groups[.savings] ?? 0
         )
         rule = [
             RuleItem(group: .needs, value: split.needs, isOK: (split.needs ?? 0) <= 50),

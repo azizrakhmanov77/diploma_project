@@ -171,3 +171,15 @@ struct EffectTests {
         #expect(await spy.sent.count == 1)
     }
 }
+
+/// Сбережения в правиле 50/30/20: сальдо плюс выплаты основного долга и взносы на вклады.
+struct SavingsGroupTests {
+    @Test func savingsGroupAddsDebtPrincipalToSaldo() {
+        // Доход 10 млн, потребности 5 млн, желания 3 млн, основной долг 1 млн → сальдо 1 млн.
+        let split = RuleFiftyThirtyTwenty.split(income: 10_000_000, needsExpense: 5_000_000, wantsExpense: 3_000_000,
+                                                saldo: 1_000_000, savingsExpense: 1_000_000)
+        #expect(split.needs == 50)
+        #expect(split.wants == 30)
+        #expect(split.savings == 20)
+    }
+}

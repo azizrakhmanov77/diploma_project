@@ -100,12 +100,16 @@ enum RuleFiftyThirtyTwenty {
         var savings: Decimal?
     }
 
-    /// Доли считаются от дохода месяца. Сбережения – это сальдо месяца.
-    static func split(income: Decimal, needsExpense: Decimal, wantsExpense: Decimal, saldo: Decimal) -> Split {
+    /// Доли считаются от дохода месяца.
+    /// Группа «сбережения и погашение долгов» = сальдо месяца (что осталось на счетах, включая переводы
+    /// на свой накопительный счет) + выплаты по категории «Сбережения и погашение долгов»
+    /// (основной долг по кредитам, взносы на вклады вне приложения). Проценты по кредитам сюда не входят.
+    static func split(income: Decimal, needsExpense: Decimal, wantsExpense: Decimal, saldo: Decimal,
+                      savingsExpense: Decimal = 0) -> Split {
         Split(
             needs: FinanceMath.percent(needsExpense, of: income),
             wants: FinanceMath.percent(wantsExpense, of: income),
-            savings: FinanceMath.percent(saldo, of: income)
+            savings: FinanceMath.percent(saldo + savingsExpense, of: income)
         )
     }
 }
