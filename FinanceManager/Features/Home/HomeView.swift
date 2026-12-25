@@ -5,6 +5,7 @@ struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var isAddPresented = false
     @State private var isAccountPresented = false
+    @State private var launchMetric: Int?
     @Binding var selectedTab: AppTab
     private let container: AppContainer
 
@@ -39,11 +40,17 @@ struct HomeView: View {
         .sheet(isPresented: $isAddPresented) { AddOperationView(container: container) }
         .sheet(isPresented: $isAccountPresented) { AccountEditView(container: container) }
         .task(id: container.revision) { viewModel.load() }
+        .onAppear {
+            LaunchClock.markHomeShown()
+            if LaunchClock.isMeasuring { launchMetric = LaunchClock.homeShownMs }
+        }
     }
 
     private var header: some View {
         HStack {
             Text("Обзор").font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.text)
+                // Только при замере запуска (-measureLaunch): UI-тест читает здесь время до показа экрана.
+                .accessibilityValue(launchMetric.map { "\($0)" } ?? "")
             Spacer()
             Menu {
                 Button("Предыдущий месяц", systemImage: "chevron.left") { viewModel.showPreviousMonth() }
@@ -66,7 +73,7 @@ struct HomeView: View {
     private var balanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Всего на счетах").font(.system(size: 14)).foregroundStyle(Theme.brandSoft)
+                Text("Всего на счетах").font(.system(size: 14)).foregroundStyle(Theme.heroSoft)
                 (Text(Money.number(viewModel.totalBalance)).font(.system(size: 32, weight: .bold))
                  + Text(" \(Money.symbol(for: CurrencySetting.code))").font(.system(size: 18, weight: .medium)))
                     .foregroundStyle(.white)
@@ -77,7 +84,7 @@ struct HomeView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(viewModel.accounts) { account in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(account.name).font(.system(size: 12)).foregroundStyle(Theme.brandSoft).lineLimit(1)
+                            Text(account.name).font(.system(size: 12)).foregroundStyle(Theme.heroSoft).lineLimit(1)
                             Text(account.currency == CurrencySetting.code ? Money.number(account.balance)
                                  : Money.format(account.balance, currency: account.currency))
                                 .font(.system(size: 14, weight: .semibold))
@@ -92,7 +99,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Theme.brand, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+        .background(Theme.hero, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
     }
 
     private var summaryCard: some View {
@@ -190,8 +197,8 @@ struct HomeView: View {
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 60, height: 60)
-                .background(Theme.brand, in: Circle())
-                .shadow(color: Theme.brand.opacity(0.35), radius: 10, y: 4)
+                .background(Theme.hero, in: Circle())
+                .shadow(color: Theme.hero.opacity(0.35), radius: 10, y: 4)
         }
         .padding(.trailing, 20)
         .padding(.bottom, 16)

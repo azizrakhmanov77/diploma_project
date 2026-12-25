@@ -1,34 +1,73 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     /// Цвет из строки вида "#3D4FC4". При ошибке – серый.
     init(hex: String) {
+        self.init(uiColor: UIColor(hex: hex))
+    }
+
+    /// Цвет, который сам меняется со светлой темы на темную (НФТ-02).
+    init(light: String, dark: String) {
+        let lightColor = UIColor(hex: light), darkColor = UIColor(hex: dark)
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkColor : lightColor })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: String) {
         let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard digits.count == 6, let value = UInt32(digits, radix: 16) else {
-            self = .gray
+            self.init(white: 0.5, alpha: 1)
             return
         }
         self.init(
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255
+            red: CGFloat((value >> 16) & 0xFF) / 255,
+            green: CGFloat((value >> 8) & 0xFF) / 255,
+            blue: CGFloat(value & 0xFF) / 255,
+            alpha: 1
         )
     }
 }
 
+/// Оформление, которое выбирает пользователь в настройках: как в системе, светлое или темное.
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    static let key = "appearance"
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: "Как в системе"
+        case .light: "Светлое"
+        case .dark: "Темное"
+        }
+    }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
 /// Цвета и размеры из макетов (холст «Дизайн приложения»).
+/// Светлые значения взяты из макетов, темные подобраны с тем же контрастом текста (не ниже 4,5 : 1).
 enum Theme {
-    static let brand = Color(hex: "#3D4FC4")
-    static let brandSoft = Color(hex: "#DDE1FA")
-    static let background = Color(hex: "#F4F5FA")
-    static let card = Color.white
-    static let text = Color(hex: "#14172B")
-    static let secondary = Color(hex: "#5B6070")
-    static let divider = Color(hex: "#EEF0F6")
-    static let track = Color(hex: "#E6E8F2")
-    static let border = Color(hex: "#D5D8E5")
-    static let income = Color(hex: "#1F7A4F")
-    static let warningText = Color(hex: "#8A4310")
+    static let brand = Color(light: "#3D4FC4", dark: "#7F8CF5")
+    static let brandSoft = Color(light: "#DDE1FA", dark: "#262C55")
+    static let background = Color(light: "#F4F5FA", dark: "#0E1016")
+    static let card = Color(light: "#FFFFFF", dark: "#1B1E27")
+    static let text = Color(light: "#14172B", dark: "#ECEEF5")
+    static let secondary = Color(light: "#5B6070", dark: "#A5AABA")
+    static let divider = Color(light: "#EEF0F6", dark: "#2A2E3A")
+    static let track = Color(light: "#E6E8F2", dark: "#2E3241")
+    static let border = Color(light: "#D5D8E5", dark: "#3A3F50")
+    static let income = Color(light: "#1F7A4F", dark: "#5DD39E")
+    static let warningText = Color(light: "#8A4310", dark: "#F2A65A")
+    /// Фон карточки остатков и кнопки «+»: на нем всегда белый текст.
+    static let hero = Color(hex: "#3D4FC4")
+    static let heroSoft = Color(hex: "#DDE1FA")
 
     static let cardRadius: CGFloat = 20
     static let iconRadius: CGFloat = 12
@@ -39,25 +78,25 @@ extension LimitStatus {
     /// Цвет текста статуса (макет «Бюджет»).
     var color: Color {
         switch self {
-        case .normal: Color(hex: "#1F7A4F")
-        case .warning: Color(hex: "#9A4A10")
-        case .exhausted: Color(hex: "#3D4FC4")
-        case .exceeded: Color(hex: "#B3261E")
+        case .normal: Color(light: "#1F7A4F", dark: "#5DD39E")
+        case .warning: Color(light: "#9A4A10", dark: "#F2A65A")
+        case .exhausted: Color(light: "#3D4FC4", dark: "#8B97F5")
+        case .exceeded: Color(light: "#B3261E", dark: "#FF7B72")
         }
     }
 
     /// Светлый фон плашки статуса.
     var tint: Color {
         switch self {
-        case .normal: Color(hex: "#E3F4EB")
-        case .warning: Color(hex: "#FDF0E6")
-        case .exhausted: Color(hex: "#E9ECFB")
-        case .exceeded: Color(hex: "#FBE9E7")
+        case .normal: Color(light: "#E3F4EB", dark: "#163528")
+        case .warning: Color(light: "#FDF0E6", dark: "#3A2716")
+        case .exhausted: Color(light: "#E9ECFB", dark: "#232A52")
+        case .exceeded: Color(light: "#FBE9E7", dark: "#3D1D1B")
         }
     }
 }
 
-/// Карточка: белый фон, радиус 20, как во всех макетах.
+/// Карточка: белый (в темной теме – темно-серый) фон, радиус 20, как во всех макетах.
 struct CardBackground: ViewModifier {
     var padding = EdgeInsets(top: 18, leading: 20, bottom: 18, trailing: 20)
     func body(content: Content) -> some View {

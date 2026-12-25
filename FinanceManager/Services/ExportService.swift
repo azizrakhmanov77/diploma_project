@@ -65,7 +65,9 @@ final class ExportService {
         var id: UUID; var amount: Decimal; var kind: String; var date, created: Date; var note: String?
         var account, category, target: UUID?
     }
-    struct LimitDTO: Codable { var month: Date; var category: UUID?; var amount: Decimal }
+    /// notified – последний статус, о котором уже было уведомление; без него после восстановления
+    /// уведомление о том же статусе пришло бы повторно. В копиях без этого поля значение пустое.
+    struct LimitDTO: Codable { var month: Date; var category: UUID?; var amount: Decimal; var notified: String? }
     struct TemplateDTO: Codable {
         var title: String; var amount: Decimal; var kind, recurrence: String; var next: Date?; var account, category: UUID?
     }
@@ -86,7 +88,8 @@ final class ExportService {
             },
             limits: try context.fetch(FetchDescriptor<CategoryLimit>()).compactMap { limit in
                 guard let month = limit.budget?.month else { return nil }
-                return LimitDTO(month: month, category: limit.category?.id, amount: limit.amount)
+                return LimitDTO(month: month, category: limit.category?.id, amount: limit.amount,
+                                notified: limit.lastNotifiedStatusRaw)
             },
             templates: try context.fetch(FetchDescriptor<Template>()).map {
                 TemplateDTO(title: $0.title, amount: $0.amount, kind: $0.kindRaw, recurrence: $0.recurrenceRaw,
@@ -175,6 +178,7 @@ final class ExportService {
             }
             let limit = CategoryLimit(amount: dto.amount, category: category)
             limit.budget = budget
+            limit.lastNotifiedStatusRaw = dto.notified
             context.insert(limit)
         }
         for dto in backup.templates {

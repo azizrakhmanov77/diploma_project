@@ -21,6 +21,6 @@ struct AnalyticsViewModelTests {
     @Test func compareTextDirection() {
         #expect(AnalyticsViewModel.compare(8_200_000, 8_100_000, previousMonth: "октябрь").contains("больше, чем в октябре"))
         #expect(AnalyticsViewModel.compare(7_000_000, 8_100_000, previousMonth: "май").contains("меньше, чем в мае"))
-        #expect(AnalyticsViewModel.compare(100, 0, previousMonth: "март") == "В прошлом месяце расходов не было")
+        #expect(AnalyticsViewModel.compare(100, 0, previousMonth: "март") == "В предыдущем периоде расходов не было")
     }
 }

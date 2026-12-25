@@ -9,6 +9,7 @@ struct RootView: View {
     let container: AppContainer
     @State private var selectedTab: AppTab = .home
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
 
     var body: some View {
         tabs
@@ -51,9 +52,8 @@ struct RootView: View {
                 .tag(AppTab.settings)
         }
         .tint(Theme.brand)
-        // Макеты нарисованы в светлой теме, цвета карточек и текста заданы явно.
-        // Без этого в темной теме системные списки становятся темными, а текст на них – невидимым.
-        .preferredColorScheme(.light)
+        // Цвета Theme переключаются вместе с темой (НФТ-02); пользователь может закрепить светлую или темную.
+        .preferredColorScheme(appearance.colorScheme)
     }
 }
 

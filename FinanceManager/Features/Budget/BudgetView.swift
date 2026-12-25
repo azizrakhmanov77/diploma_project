@@ -52,7 +52,7 @@ struct BudgetView: View {
     private var heroCard: some View {
         let report = viewModel.report
         return VStack(alignment: .leading, spacing: 10) {
-            Text("\(viewModel.month.start.monthYear) · потрачено").font(.system(size: 14)).foregroundStyle(Theme.brandSoft)
+            Text("\(viewModel.month.start.monthYear) · потрачено").font(.system(size: 14)).foregroundStyle(Theme.heroSoft)
             (Text(Money.number(report?.expense ?? 0)).font(.system(size: 30, weight: .bold))
              + Text(" из \(Money.format(report?.totalLimit ?? 0))").font(.system(size: 15)))
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
@@ -64,7 +64,7 @@ struct BudgetView: View {
                      ? "Осталось \(Money.format(viewModel.remaining))"
                      : "Перерасход \(Money.format(-viewModel.remaining))")
             }
-            .font(.system(size: 14)).foregroundStyle(Theme.brandSoft)
+            .font(.system(size: 14)).foregroundStyle(Theme.heroSoft)
             if let forecast = viewModel.forecast {
                 Text("Прогноз на месяц: \(Money.format(Money.whole(forecast)))")
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
@@ -72,7 +72,7 @@ struct BudgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Theme.brand, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+        .background(Theme.hero, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
     }
 
     private var progress: Double {

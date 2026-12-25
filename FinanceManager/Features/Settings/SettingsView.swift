@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Query(filter: #Predicate<Account> { !$0.isArchived }, sort: \Account.createdAt) private var accounts: [Account]
     @Query private var categories: [Category]
     @AppStorage(CurrencySetting.key) private var currency = "UZS"
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     @State private var editingAccount: Account?
     @State private var isAddingAccount = false
     @State private var isSettingPasscode = false
@@ -69,6 +70,9 @@ struct SettingsView: View {
                     }
                 }
                 .onChange(of: currency) { container.notifyChanged() }
+                Picker("Оформление", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                }
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 } label: {

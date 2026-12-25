@@ -8,7 +8,7 @@ protocol AnalyticsServicing {
 }
 
 /// Готовит данные для экранов «Главная», «Аналитика» и «Бюджет».
-/// Из базы выбираются только операции двух месяцев (текущего и прошлого), расчеты – в FinanceMath.
+/// Из базы выбираются только операции нужного периода и предыдущего, расчеты – в FinanceMath.
 @MainActor
 final class AnalyticsService: AnalyticsServicing {
     private let context: ModelContext
@@ -49,7 +49,11 @@ final class AnalyticsService: AnalyticsServicing {
     }
 
     func operations(in month: MonthInterval) throws -> [OperationValue] {
-        let start = month.start, end = month.end
+        try operations(from: month.start, to: month.end)
+    }
+
+    /// Операции за произвольный период [start, end) – для аналитики за год и за выбранные даты (ФТ-07).
+    func operations(from start: Date, to end: Date) throws -> [OperationValue] {
         let descriptor = FetchDescriptor<FinanceTransaction>(
             predicate: #Predicate { $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)]

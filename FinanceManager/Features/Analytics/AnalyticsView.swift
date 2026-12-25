@@ -1,7 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Макет Analytics: переключатель «Расходы | Доходы», кольцевая диаграмма, строки категорий, динамика за полгода.
+/// Макет Analytics: период (месяц, год, свои даты), переключатель «Расходы | Доходы», кольцевая диаграмма,
+/// строки категорий, доходы и расходы по месяцам.
 struct AnalyticsView: View {
     @State private var viewModel: AnalyticsViewModel
     private let container: AppContainer
@@ -14,6 +15,11 @@ struct AnalyticsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                Picker("Период", selection: $viewModel.scope) {
+                    ForEach(AnalyticsPeriod.Scope.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("analyticsScope")
                 header
                 Picker("Показатель", selection: $viewModel.mode) {
                     ForEach(AnalyticsViewModel.Mode.allCases) { Text($0.title).tag($0) }
@@ -34,18 +40,28 @@ struct AnalyticsView: View {
         .task(id: container.revision) { viewModel.load() }
     }
 
-    private var header: some View {
-        HStack {
-            Button { viewModel.showPreviousMonth() } label: { Image(systemName: "chevron.left") }
-                .accessibilityLabel("Предыдущий месяц")
-            Spacer()
-            Text(viewModel.month.start.monthYear).font(.system(size: 16, weight: .semibold))
-            Spacer()
-            Button { viewModel.showNextMonth() } label: { Image(systemName: "chevron.right") }
-                .disabled(viewModel.isCurrentMonth)
-                .accessibilityLabel("Следующий месяц")
+    @ViewBuilder private var header: some View {
+        if viewModel.canNavigate {
+            HStack {
+                Button { viewModel.showPrevious() } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Предыдущий период")
+                Spacer()
+                Text(viewModel.title).font(.system(size: 16, weight: .semibold))
+                Spacer()
+                Button { viewModel.showNext() } label: { Image(systemName: "chevron.right") }
+                    .disabled(viewModel.isCurrentPeriod)
+                    .accessibilityLabel("Следующий период")
+            }
+            .foregroundStyle(Theme.text)
+        } else {
+            VStack(spacing: 8) {
+                DatePicker("С", selection: $viewModel.customFrom, in: ...viewModel.customTo, displayedComponents: .date)
+                DatePicker("По", selection: $viewModel.customTo, in: viewModel.customFrom..., displayedComponents: .date)
+            }
+            .font(.system(size: 15))
+            .foregroundStyle(Theme.text)
+            .card(padding: EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
         }
-        .foregroundStyle(Theme.text)
     }
 
     private var donutCard: some View {
@@ -69,10 +85,10 @@ struct AnalyticsView: View {
             .frame(height: 220)
             .overlay {
                 if viewModel.slices.isEmpty {
-                    Text("Нет данных за месяц").font(.system(size: 14)).foregroundStyle(Theme.secondary)
+                    Text("Нет данных за период").font(.system(size: 14)).foregroundStyle(Theme.secondary)
                 }
             }
-            .accessibilityLabel("Структура \(viewModel.mode == .expense ? "расходов" : "доходов") за \(viewModel.month.start.monthYear)")
+            .accessibilityLabel("Структура \(viewModel.mode == .expense ? "расходов" : "доходов") за \(viewModel.title)")
 
             Text(viewModel.compareText).font(.system(size: 14)).foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -103,7 +119,7 @@ struct AnalyticsView: View {
                     if index > 0 { Rectangle().fill(Theme.divider).frame(height: 1) }
                 }
             }
-            Text("Доля в \(viewModel.mode == .expense ? "расходах" : "доходах") месяца и изменение к прошлому месяцу")
+            Text("Доля в \(viewModel.mode == .expense ? "расходах" : "доходах") периода и изменение к предыдущему периоду")
                 .font(.system(size: 12)).foregroundStyle(Theme.secondary).padding(.top, 6)
         }
         .foregroundStyle(Theme.text)
@@ -119,7 +135,8 @@ struct AnalyticsView: View {
 
     private var historyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Доходы и расходы за полгода").font(.system(size: 16, weight: .semibold))
+            Text(viewModel.scope == .month ? "Доходы и расходы за полгода" : "Доходы и расходы по месяцам")
+                .font(.system(size: 16, weight: .semibold))
             Chart {
                 ForEach(viewModel.history) { bar in
                     if bar.income > 0 {
@@ -151,6 +168,7 @@ struct AnalyticsView: View {
                 }
             }
             .frame(height: 200)
+            .accessibilityIdentifier("historyChart")
         }
         .foregroundStyle(Theme.text)
         .card()
